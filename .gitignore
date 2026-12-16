@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Gated / large biomedical datasets & model artifacts (DO NOT COMMIT)
+/data/
+*.h5ad
+*.h5
+*.tif
+*.tiff
+*.svs
+*.ndpi
+*.parquet
+*.npz
+*.pt
+*.pth
+*.ckpt
+
+# Experiment outputs & logs
+outputs/
+logs/
+*.log
+wandb/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

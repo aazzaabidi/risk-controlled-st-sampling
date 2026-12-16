@@ -1,0 +1,53 @@
+# Frozen Protocol Parameters — Proposal Version 11.0 (Section 3.2)
+# Lock and commit this file BEFORE running calibration or locked testing.
+
+study:
+  name: "phase0_feasibility_pilot"
+  cancer_type: "IDC_or_CRC_TBD_after_HEST_audit"
+  st_platform: "Visium"          # 10x Genomics Visium (55 um spot diameter, 100 um pitch)
+  spot_diameter_um: 55.0
+  spot_pitch_um: 100.0
+  m_patient: 200                 # Minimum evaluable QC-passing ST spots per patient
+  m_disc: 10                     # Minimum QC-passing ST spots per evaluable disc
+
+geometry:
+  disc_radius_um: 500.0          # Physical sampling disc radius R (1.0 mm core diameter)
+  grid_spacing_um: 250.0         # Candidate-center grid spacing delta (<= R/2)
+  d_min_um: 1000.0               # Minimum center separation d_min >= 2R
+  tau_purity: 0.30               # Predicted H&E tumor-purity threshold
+  tau_coverage: 0.70             # Valid tissue coverage threshold inside disc
+  b_max: 8                       # Maximum sampling budget B_max
+  quadrature_step_um: 50.0       # Sub-grid resolution for multiplicity-corrected q_uc
+  spot_assignment_rule: "centroid"  # Primary: "centroid"; Sensitivity: "overlap_50pct"
+
+model:
+  encoder_name: "UNI2-h"         # Frozen pathology foundation encoder phi (Phase I+)
+  gene_dim: 250                  # Molecular target dimension G (top HVGs / curated panel)
+  ensemble_size: 10              # Default M in {5, 10, 20}
+  n_archetypes: 6                # Reference molecular archetypes K
+  detectability_min_spots: 3     # Minimum spots in disc matching archetype for detection
+  detectability_min_fraction: 0.20  # OR minimum fraction of QC spots in disc
+  detectability_mode: "both"     # "spots", "fraction", or "both" (AND)
+
+similarity:
+  beta_global_floor: 0.5         # sigma_i = max(median, beta * sigma_global)
+  upper_tail_q: 0.25             # Top fraction q of valid disc area ranked by similarity
+  aggregation_mode: "upper_tail" # "upper_tail", "max", "mean", "centroid"
+  lambda_uncertainty: 0.25       # Uncertainty penalty lambda in [0, lambda_max]
+  lambda_max: 0.5                # Default upper bound < 1
+  penalty_mode: "additive"       # Primary: "additive"; Secondary: "multiplicative"
+
+rarity:
+  gamma: 0.5                     # Rarity exponent (default 0.5)
+  false_positive_percentile: 95.0 # Out-of-fold percentile for p_floor (sensitivity: 90, 99)
+  min_floor_epsilon: 0.01        # Explicit fallback floor if insufficient absent obs or 0
+  lambda_rare: 0.5               # Strength of rarity-weighted patch demand
+  membership_temperature: 1.0    # Softmax temperature for pi_ur (tuned via training CV)
+
+crc:
+  alpha: 0.15                    # Target marginal patient-level detection risk
+  n_cal_min_required: 7          # Strictly satisfies 1 / (N_cal + 1) < alpha (recommend >= 25)
+  train_fraction: 0.50           # Patient-disjoint training split
+  cal_fraction: 0.25             # Patient-disjoint calibration split (frozen policy only)
+  test_fraction: 0.25            # Patient-disjoint locked test split (single evaluation)
+  random_seed: 42
