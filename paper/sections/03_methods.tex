@@ -1,112 +1,225 @@
-\section{Methodology}
+\section{Methods}
 \label{sec:methods}
 
-\subsection{Overview of the Framework}
-\label{sec:overview}
+\subsection{Overview}
 
-Given a routine H\&E whole-slide image (WSI) of a tumor specimen, our goal is to recommend a small set of physically extractable tissue cores that capture the tumor's molecular diversity while providing a formal statistical guarantee on missed molecular states (Figure~\ref{fig:framework}). Rather than treating region selection as a single black-box heuristic, we decompose the problem into four transparent stages:
+We develop a risk-controlled strategy for selecting a small set of physically realizable tissue cores from a whole-slide hematoxylin and eosin (H\&E) image (Figure~\ref{fig:method}). The objective is to minimize the number of selected cores while controlling the expected fraction of molecular archetypes missed in the profiled tissue section.
 
-\begin{enumerate}
-  \item \textbf{Physical discs \& patch encoding:} We translate the H\&E slide into a grid of physically realizable circular sampling discs (mirroring standard $1.0\,\text{mm}$ tissue cores) filtered by coverage and tumor purity, and embed enclosed patches with a frozen pathology foundation encoder.
-  \item \textbf{Disc-level uncertainty \& rarity:} An ensemble of H\&E-to-ST predictors averages patch predictions at the disc level prior to quantifying epistemic disagreement $U_s$, while an out-of-fold noise floor $p_{\mathrm{floor}}$ assigns bounded priority weights to genuinely rare molecular niches.
-  \item \textbf{Constrained submodular selection:} We greedily pick a nested sequence of non-overlapping discs ($S_1 \subseteq \dots \subseteq S_B$) maximizing uncertainty-penalized, rarity-weighted molecular coverage across the slide.
-  \item \textbf{Patient-level conformal risk control:} Using a held-out calibration cohort of $N_{\mathrm{cal}}$ patients, we certify the smallest sampling budget $\widehat{B}$ keeping expected missed-state loss below $\alpha$, or explicitly abstain ($\bot$).
-\end{enumerate}
+The framework combines five components: (i) an ensemble-based molecular field model that estimates archetype-specific capture probabilities; (ii) a combined spatial-coverage and molecular-capture objective for selecting informative tissue regions; (iii) a physically constrained greedy algorithm that constructs an ordered sequence of candidate cores; (iv) a patient-adaptive stopping rule that determines the number of selected cores using predicted molecular capture; and (v) an independent statistical calibration procedure that provides population-level guarantees on missed-archetype risk.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/fig1_framework.jpg}
-\caption{Overview of the proposed four-stage framework. \textbf{(1) Physical discs \& patch encoding:} Routine H\&E slides are filtered by tissue coverage and predicted tumor purity into candidate discs separated by $d_{\min} \ge 2R$, and enclosed tissue patches are embedded via a frozen pathology foundation encoder. \textbf{(2) Disc-level uncertainty \& rarity:} An $M$-head H\&E-to-ST ensemble averages predictions at the disc level before measuring epistemic disagreement $U_s$, while an out-of-fold noise floor $p_{\mathrm{floor}}$ suppresses false-positive noise and boosts genuine rare molecular niches. \textbf{(3) Constrained submodular selection:} Greedy maximization of $F(S)$ selects numbered, non-overlapping discs covering dominant tumor regions and rare niches while skipping uncertain artifacts, producing nested sets $S_1 \subset \dots \subset S_B$. \textbf{(4) Patient-level conformal risk control:} Evaluating the frozen policy on $N_{\mathrm{cal}}$ held-out calibration patients yields a monotonic missed-state loss curve that certifies the smallest budget $\widehat{B}$ (shown as $B^*$) meeting target risk $\alpha$, or explicitly abstains ($\bot$).}
-\label{fig:framework}
+\includegraphics[width=\textwidth]{figures/fig1_method.pdf}
+\caption{Overview of the proposed risk-controlled spatial sampling framework. \textbf{(1) Candidate cores \& ensemble:} Eligible non-overlapping candidate cores $\mathcal{S}_i$ ($d + \delta_{\mathrm{margin}}$) are constructed on the H\&E slide, and enclosed patches $u \in \mathcal{U}_{i,s}$ are scored by an $M$-member categorical softmax ensemble yielding archetype probabilities $p^{(m)}_{u,a}$ and tumor-spot weights $w_u = \nu_u t_u$. \textbf{(2) Spatial \& molecular objectives:} Normalized spatial coverage $F_i^{\mathrm{spatial}}(S)$ is combined with ensemble-averaged noisy-OR molecular capture $F_i^{\mathrm{molecular}}(S)$ weighted by H\&E-predicted presence $P^+_{i,a}$ and archetype weights $\omega_a$. \textbf{(3) Greedy \& adaptive stopping:} Constrained greedy maximization of $F_i(S)$ builds nested core sets $S_{i,0} \subseteq \dots \subseteq S_{i,K_i}$; each patient stops adaptively at $k_i(\theta) = \min\{k : \widehat{C}_i(S_{i,k}) \ge \theta\}$ (with an H\&E-only abstention floor assigning $S_{i,K_i}$ when $Z_i < \epsilon$). \textbf{(4) High-probability calibration:} Evaluated on $N_{\mathrm{cal}}$ eligible calibration patients ($E_i = 1$) using ST ground-truth losses $L_i(\theta)$, fixed-sequence Hoeffding--Bentkus testing from $\theta = 1$ downward certifies the smallest threshold $\widehat{\theta}_\delta$ achieving $\Pr_{\mathcal{D}_{\mathrm{cal}}}[R(\widehat{\theta}_\delta) \le \alpha] \ge 1 - \delta$, or abstains if $p(1) > \delta$.}
+\label{fig:method}
 \end{figure*}
 
-A core design principle of our framework is strict statistical separation at the \emph{patient} level. Patients are divided into three disjoint groups: a \emph{training set} used to fit all predictors, molecular states, and hyperparameters; a \emph{calibration set} used solely to choose the sampling budget under a frozen policy; and a \emph{locked test set} used once for final evaluation. Patches and spots from the same patient are never split across sets.
+Predicted molecular capture guides the sampling decision, whereas actual missed-archetype loss is evaluated using spatial transcriptomics (ST)-derived ground truth. Consequently, statistical calibration evaluates the complete sampling pipeline rather than relying solely on model-predicted probabilities.
 
-\subsection{Stage 1: Constructing Physically Realizable Candidate Discs}
-\label{sec:geometry}
+\subsection{Archetypes and Ground-Truth Events}
 
-Standard computational pathology pipelines score individual image patches independently. In practice, however, wet-lab tissue extraction cannot harvest isolated pixels or overlapping tiles; it extracts contiguous physical units such as circular tissue cores of fixed radius $R$ (e.g., $R = 500\,\mu\text{m}$, corresponding to a $1.0\,\text{mm}$ diameter core).
+Let $i$ index patients, $a\in\{1,\ldots,A\}$ index molecular archetypes, and $s$ index candidate tissue cores. For patient $i$, let $\mathcal{A}_i^+$ denote the set of molecular archetypes present in the profiled ST section, determined using a prespecified ST-based ground-truth definition.
 
-We first tile each H\&E slide into non-overlapping tissue patches $\{I_u\}_{u=1}^{U}$ and extract fixed visual feature vectors $x_u = \phi(I_u)$ using a frozen pathology foundation model \cite{chen2024uni,xu2024gigapath}. Each patch also receives an H\&E-derived tumor purity estimate $\bar{p}_u \in [0, 1]$ indicating the local fraction of tumor tissue. Next, we lay a regular grid of candidate disc centers $\{c_s\}$ across the tissue. Each center $c_s$ defines a circular sampling disc $D_s$ of radius $R$ encompassing the subset of patches $\mathcal{P}_s$ whose centers fall inside $D_s$.
-
-To ensure that every candidate corresponds to a usable biopsy core, we retain only discs that satisfy two H\&E-only eligibility criteria: (i) sufficient tissue coverage (at least a fraction $\tau_{\mathrm{coverage}}$ of the disc area contains valid tissue rather than glass background), and (ii) sufficient predicted tumor purity (the average purity $\bar{p}_u$ across patches in $\mathcal{P}_s$ is at least $\tau_{\mathrm{purity}}$). We denote the resulting set of eligible candidate discs for patient $i$ by $C_i$.
-
-Finally, any two discs selected for extraction must be physically separated so that cores do not overlap or damage adjacent tissue. Formally, any valid selection $S \subseteq C_i$ of at most $B$ discs must satisfy
+Let $N_{i,s,a}$ denote the number of QC ST spots assigned to candidate core $s$ that belong to archetype $a$. An archetype is considered captured by a selected core set $S$ if at least one QC ST spot belonging to that archetype is assigned to a selected core:
 \begin{equation}
-  \|c_a - c_b\|_2 \ge d_{\min} \qquad \text{for all distinct } a, b \in S,
-  \label{eq:separation}
+G_{i,a}(S)
+=
+\mathbb{I}\left[
+\sum_{s\in S}N_{i,s,a}>0
+\right].
 \end{equation}
-where $d_{\min} \ge 2R$ is the minimum allowed center-to-center distance. During retrospective evaluation against spatial transcriptomics (ST), an ST spot is mapped to disc $D_s$ if its centroid falls inside $D_s$, and a disc is scored against ground truth only if it contains at least $m_{\mathrm{disc}}$ quality-controlled spots.
 
-\subsection{Stage 2: Disc-Level Uncertainty and Noise-Floored Rarity}
-\label{sec:uncertainty}
-
-Using training patients only, we train an ensemble of $M$ independently initialized regression heads $\{f_m\}_{m=1}^{M}$ \cite{lakshminarayanan2017simple} that map each patch embedding $x_u$ to a standardized $G$-dimensional gene-expression vector. When the model encounters tissue morphology well represented in training, the $M$ ensemble members tend to agree; when it encounters unfamiliar histology, staining artifacts, or domain shifts, their predictions diverge.
-
-A subtle statistical issue arises when moving from patches to physical discs: patches located next to one another inside the same disc share tissue context and correlated prediction errors. Computing uncertainty at the patch level and assuming independence would distort the reliability of the disc as a whole. Instead, we first average each ensemble member's patch predictions across the entire disc $\mathcal{P}_s$ to obtain a disc-level prediction $\hat{y}_s^{(m)}$, and \emph{only then} compute how much the $M$ disc-level predictions disagree around their mean $\hat{y}_s$:
+The actual missed-archetype loss is defined as
 \begin{equation}
-  U_s^{\mathrm{epi}} = \frac{1}{M} \sum_{m=1}^{M} \left\|\hat{y}_s^{(m)} - \hat{y}_s\right\|_2^2,
-  \qquad\text{normalized as}\qquad
-  U_s = \frac{U_s^{\mathrm{epi}}}{U_s^{\mathrm{epi}} + Q} \in [0, 1).
-  \label{eq:disc_epi}
+L_i(S)=
+\begin{cases}
+\displaystyle
+\frac{1}{|\mathcal{A}_i^+|}
+\sum_{a\in\mathcal{A}_i^+}
+\left[1-G_{i,a}(S)\right],
+&|\mathcal{A}_i^+|>0,\\[8pt]
+0,&|\mathcal{A}_i^+|=0.
+\end{cases}
 \end{equation}
-Here, $Q > 0$ is a single reference scale set to the median out-of-fold disagreement observed on training discs. Normalization maps raw disagreement smoothly onto $[0, 1)$: a disc with typical training disagreement has $U_s \approx 0.5$, highly confident discs approach $U_s \approx 0$, and strongly out-of-distribution discs approach $U_s \to 1$.
+This loss represents the fraction of present molecular archetypes that are not captured and belongs to $[0,1]$.
 
-\paragraph{Noise-Floored Rarity Weights.}
-Dominant tumor subtypes occupy most of the slide and would naturally dominate a uniform coverage objective, risking the omission of small but clinically important niches (such as tertiary lymphoid structures). To counter this without chasing model hallucinations, we cluster training-patient ST spots into $K$ reference molecular archetypes and estimate each slide's predicted prevalence $p_r$ for every archetype $r$. Using out-of-fold training slides, we set a noise threshold $p_{\mathrm{floor}}$ equal to the 95th percentile of predicted prevalence among archetypes that are \emph{truly absent}. Archetypes predicted below $p_{\mathrm{floor}}$ receive no rarity bonus ($\tilde{\rho}_r = 0$), whereas those above $p_{\mathrm{floor}}$ receive a bounded boost $\tilde{\rho}_r = \sqrt{p_{\mathrm{floor}} / p_r} \in (0, 1]$ that favors genuinely rare states. Each patch $u$ then receives an importance weight $w_u = 1 + \lambda_{\mathrm{rare}} \sum_{r=1}^{K} \pi_{ur}\tilde{\rho}_r$, where $\pi_{ur}$ is patch $u$'s soft probability of belonging to archetype $r$ and $\lambda_{\mathrm{rare}} \ge 0$ controls rarity emphasis ($\lambda_{\mathrm{rare}} = 0$ recovers uniform weights).
+\subsubsection{Assignment of ST Spots to Cores}
 
-\subsection{Stage 3: Constrained Submodular Region Selection}
-\label{sec:optimization}
-
-A good set of $B$ sampling discs should cover the molecular diversity of the entire tumor without picking redundant regions or gambling on highly uncertain predictions. We model this trade-off with a classic \emph{facility-location} coverage objective.
-
-Let $\hat{y}_u = \frac{1}{M}\sum_{m=1}^{M} f_m(x_u)$ denote the ensemble-mean molecular prediction for patch $u$. We measure how well candidate disc $s$ represents patch $u$ using a standard Gaussian similarity $k(u, s) = \exp(-\|\hat{y}_u - \hat{y}_s\|_2^2 / 2\sigma^2)$ (where $\sigma$ is the median pairwise distance across patches) and discount it according to the disc's uncertainty:
+Each candidate core is represented by a disk of radius $r$ centered at $\mathbf{c}_s$, with diameter $d=2r$. A QC ST spot is assigned to candidate core $s$ if and only if its spatial center lies within distance $r$ of $\mathbf{c}_s$:
 \begin{equation}
-  a(u, s) = k(u, s)\,(1 - \lambda U_s),
-  \label{eq:unc_sim}
+\operatorname{assign}(u,s)
+=
+\mathbb{I}\left[
+\|\mathbf{x}_u-\mathbf{c}_s\|_2\leq r
+\right],
 \end{equation}
-where $\lambda \in [0, 1)$ is a user-tuned uncertainty penalty. Intuitively, if two candidate discs explain the same molecular region equally well, the optimizer automatically prefers the disc on which the ensemble is more confident.
+where $\mathbf{x}_u$ denotes the spatial center of ST spot $u$.
 
-Combining the uncertainty-adjusted similarities $a(u, s)$ with the noise-floored patch weights $w_u$ from Stage~2, we seek a feasible set $S \subseteq C_i$ of at most $B$ non-overlapping discs maximizing total weighted molecular coverage:
+Spots intersecting the core boundary are assigned according to their center positions, without fractional counting. The same geometric convention is used to define patch-to-core membership and the ground-truth counts $N_{i,s,a}$. Selected cores satisfy
 \begin{equation}
-  F(S) = \sum_{u=1}^{U} w_u \max_{s \in S} a(u, s).
-  \label{eq:fl_simple}
+\|\mathbf{c}_s-\mathbf{c}_{s'}\|_2
+\geq d+\delta_{\mathrm{margin}},
+\qquad s\neq s',
 \end{equation}
-In words, every tissue patch $u$ is credited by its best-matching selected disc in $S$, weighted by its importance $w_u$. Adding a disc that duplicates an already-covered molecular state yields little extra gain, while adding a disc that captures an uncovered state yields a large gain---a diminishing-returns property known as \emph{submodularity}.
+where $\delta_{\mathrm{margin}}\geq 0$ is a prespecified separation margin. Thus, selected core disks do not overlap, ensuring that each ST spot belongs to at most one selected core. The assignment rule and geometric constraints are fixed before calibration.
 
-\paragraph{Greedy Algorithm and Optimality Verification.}
-We optimize~\eqref{eq:fl_simple} using a simple constrained greedy procedure (Algorithm~\ref{alg:greedy}): at each step, we pick the feasible disc that gives the largest immediate increase in $F(S)$ and immediately remove any remaining candidates within distance $d_{\min}$ of the chosen disc. Because $F$ is submodular, lazy priority-queue caching (CELF) \cite{leskovec2007celf} accelerates this loop dramatically while returning the exact same sequence of nested sets $S_1 \subseteq S_2 \subseteq \dots \subseteq S_{B_{\mathrm{greedy}}}$. Theoretically, equal-radius non-overlapping discs in 2D form a $5$-independence system, which guarantees that constrained greedy achieves at least $\frac{1}{6}$ of the global optimum in the worst case \cite{fisher1978analysis}; empirically, we audit exact optimality gaps against a binary integer linear program (ILP) on tractable instances. Formal proofs and the exact ILP formulation are given in Appendix~\ref{app:proofs}.
+\subsection{Archetype Prediction and Spatial Coverage}
 
-\begin{algorithm}[t]
-\caption{Constrained Greedy Selection of Separated Physical Discs}
-\label{alg:greedy}
-\begin{algorithmic}[1]
-\Require Patch weights $w_u$, uncertainty-adjusted similarities $a(u, s)$, disc centers $\{c_s\}$, minimum separation $d_{\min}$, budget $B$.
-\Ensure Nested sampling sets $S_1 \subseteq S_2 \subseteq \dots \subseteq S_{B_{\mathrm{greedy}}}$.
-\State Initialize $S_0 \gets \varnothing$ and feasible set $\mathcal{F} \gets C_i$.
-\For{$t = 1, \dots, B$}
-  \If{$\mathcal{F} = \varnothing$} \textbf{break} \EndIf
-  \State Select $s_t \in \mathcal{F}$ maximizing marginal coverage gain $F(S_{t-1} \cup \{s\}) - F(S_{t-1})$.
-  \State Update $S_t \gets S_{t-1} \cup \{s_t\}$.
-  \State Remove all candidates $j \in \mathcal{F}$ with $\|c_j - c_{s_t}\|_2 < d_{\min}$ from $\mathcal{F}$.
-\EndFor
-\State \Return $(S_1, \dots, S_{B_{\mathrm{greedy}}})$.
-\end{algorithmic}
-\end{algorithm}
-
-\subsection{Stage 4: Patient-Level Conformal Risk Control of the Sampling Budget}
-\label{sec:crc}
-
-Stages~1--3 rank \emph{which} discs to sample, but they do not answer a crucial practical question: \emph{how many discs $B$ should be extracted per patient so that the risk of missing biologically present molecular states stays below a target level $\alpha$?}
-
-To answer this with a distribution-free finite-sample guarantee, we evaluate the \emph{frozen} selection policy on $N_{\mathrm{cal}}$ held-out calibration patients. For each calibration patient $i$, let $R_i \subseteq \{1, \dots, K\}$ be the set of reference molecular archetypes that are genuinely present in at least one ground-truth ST-evaluable disc on the slide. Importantly, $R_i$ is computed from ground-truth ST across the whole capture area, independently of H\&E purity predictions, so H\&E errors cannot hide real biological states. For any budget $B \in \{1, \dots, B_{\max}\}$, we define the patient's detection loss $L_i(B) \in [0, 1]$ as the \emph{fraction of present archetypes in $R_i$ that are missed} by the first $\min(B, B_{\mathrm{greedy}}(i))$ selected discs (with $L_i(B) = 0$ if $R_i$ is empty). Because greedy selections are nested ($S_1 \subseteq S_2 \subseteq \dots$), sampling more discs can never lose an already-detected state, so $L_i(B)$ is guaranteed to be non-increasing in $B$.
-
-Let $\widehat{R}_{\mathrm{cal}}(B) = \frac{1}{N_{\mathrm{cal}}}\sum_{i=1}^{N_{\mathrm{cal}}} L_i(B)$ denote the average missed-state loss across calibration patients at budget $B$. Applying bounded monotone Conformal Risk Control (CRC) \cite{angelopoulos2024conformal}, we choose the smallest sampling budget whose finite-sample corrected risk falls below $\alpha$:
+Each QC ST spot is assigned to exactly one molecular archetype. Accordingly, the archetype prediction head is a categorical softmax classifier. For ensemble member $m$, patch $u$, and archetype $a$,
 \begin{equation}
-  \widehat{B} = \min\left\{B \in \{1, \dots, B_{\max}\} :
-  \frac{N_{\mathrm{cal}}}{N_{\mathrm{cal}} + 1}\,\widehat{R}_{\mathrm{cal}}(B) + \frac{1}{N_{\mathrm{cal}} + 1} \le \alpha\right\}.
-  \label{eq:crc_simple}
+p^{(m)}_{u,a}\in[0,1],
+\qquad
+\sum_{a=1}^{A}p^{(m)}_{u,a}=1.
 \end{equation}
-If no budget up to $B_{\max}$ satisfies~\eqref{eq:crc_simple}---for instance, if the tissue is too heterogeneous or the calibration cohort is too small to satisfy $\alpha > 1/(N_{\mathrm{cal}} + 1)$---the procedure explicitly \emph{abstains} ($\widehat{B} = \bot$), signaling to the investigator that the requested risk tolerance cannot be certified.
+Here, $p^{(m)}_{u,a}$ represents the predicted probability that a tumor spot represented by patch $u$ belongs to archetype $a$.
 
-Under patient-level exchangeability between calibration and future test patients and a frozen selection policy, \cite[Theorem~1]{angelopoulos2024conformal} guarantees that the marginal expected missed-state loss on unseen patients satisfies $\mathbb{E}[L_{\mathrm{test}}(\widehat{B})] \le \alpha$ (assigning administrative zero loss to abstention; formal statement in Appendix~\ref{app:proofs}). Because abstention does not constitute biological detection and because exchangeability does not automatically hold across unseen clinical cohorts, we always report the abstention rate, the conditional risk among non-abstained patients, and out-of-cohort cross-validation risk separately.
+Because archetype probabilities sum to one, their sum cannot provide informative patch-specific coverage weights. We therefore define spatial coverage weights using the expected number of tumor spots:
+\begin{equation}
+w_u=\nu_u t_u,
+\qquad
+W_i=\sum_{u\in\mathcal{U}_i}w_u,
+\end{equation}
+where $\nu_u$ denotes the estimated number of ST spots represented by patch $u$ and $t_u\in[0,1]$ denotes its estimated tumor fraction. The normalized patch weight is
+\begin{equation}
+\widetilde w_u=
+\begin{cases}
+w_u/W_i,&W_i>0,\\
+0,&W_i=0.
+\end{cases}
+\end{equation}
+Consequently, patches containing more expected tumor spots contribute more strongly to the spatial coverage objective. When $W_i=0$, the spatial coverage objective is defined as zero.
+
+\subsection{Ensemble-Based Molecular Capture}
+
+Let $c^{(m)}_{i,s,a}\in[0,1]$ denote the predicted probability that candidate core $s$ captures archetype $a$ for patient $i$ under ensemble member $m$. For a core containing a set of patches $\mathcal{U}_{i,s}$, one possible aggregation of patch-level predictions into a core-level capture probability is
+\begin{equation}
+c^{(m)}_{i,s,a}
+=
+1-
+\prod_{u\in\mathcal{U}_{i,s}}
+\left(1-p^{(m)}_{u,a}\right)^{\nu_u t_u}.
+\end{equation}
+This aggregation treats the expected tumor-spot contributions from patches as conditionally independent capture opportunities. It is a model-based approximation and should be replaced by the corresponding core-level aggregation if capture probabilities are obtained using a separately trained or calibrated model.
+
+For a selected core set $S$, the ensemble-specific capture probability is modeled using a noisy-OR formulation:
+\begin{equation}
+C^{(m)}_{i,a}(S)
+=
+1-\prod_{s\in S}
+\left(1-c^{(m)}_{i,s,a}\right).
+\end{equation}
+This formulation approximates the probability of capturing an archetype through at least one selected core, assuming conditional independence of core-level capture events given the ensemble member and its predictions. Physical separation prevents geometric overlap but does not establish biological independence; accordingly, the noisy-OR formulation is interpreted as a model-based approximation rather than an empirically established joint probability.
+
+The ensemble-averaged capture probability is
+\begin{equation}
+\overline C_{i,a}(S)
+=
+\frac{1}{M}\sum_{m=1}^{M}
+C^{(m)}_{i,a}(S).
+\end{equation}
+
+\subsection{Combined Spatial and Molecular Core Selection}
+
+Candidate cores are generated over the tissue section using a prespecified spatial sampling stride. Candidate filtering is performed using tumor coverage, purity, tissue availability, and physical feasibility criteria. Let $\mathcal{S}_i$ denote the resulting set of eligible candidate cores for patient $i$. The candidate set and all filtering criteria are determined using H\&E-derived information and are fixed before calibration.
+
+\subsubsection{Spatial Coverage Objective}
+
+For candidate core $s$ and patch $u$, define the patch-to-core membership indicator $H_{i,u,s} = \mathbb{I}[\|\mathbf{x}_u-\mathbf{c}_s\|_2\leq r]$, where $\mathbf{x}_u$ is the spatial center of patch $u$. The spatial coverage objective is
+\begin{equation}
+F_i^{\mathrm{spatial}}(S)
+=
+\sum_{u\in\mathcal{U}_i}
+\widetilde w_u
+\mathbb{I}\left[
+\sum_{s\in S}H_{i,u,s}>0
+\right].
+\end{equation}
+This objective rewards cores covering previously unrepresented tumor-rich patches; each patch contributes at most once.
+
+\subsubsection{Molecular Capture Objective}
+
+Let $P^+_{i,a}\in[0,1]$ denote the H\&E-derived predicted probability that archetype $a$ is present in patient $i$, and let $\omega_a>0$ denote a prespecified archetype importance weight. Define $Z_i=\sum_{a=1}^{A}\omega_aP^+_{i,a}$. For $Z_i\geq\epsilon$, the molecular capture objective is
+\begin{equation}
+F_i^{\mathrm{molecular}}(S)
+=
+\frac{
+\sum_{a=1}^{A}
+\omega_aP^+_{i,a}
+\overline C_{i,a}(S)
+}{
+Z_i
+}.
+\end{equation}
+When $Z_i<\epsilon$, $F_i^{\mathrm{molecular}}(S)$ is assigned zero for objective evaluation.
+
+\subsubsection{Combined Objective and Constrained Greedy Selection}
+
+The combined objective is
+\begin{equation}
+F_i(S)
+=
+\lambda F_i^{\mathrm{spatial}}(S)
++
+(1-\lambda)F_i^{\mathrm{molecular}}(S),
+\qquad \lambda\in[0,1],
+\end{equation}
+bounded in $[0,1]$, with $\lambda$ frozen before calibration. Starting from $S_{i,0}=\varnothing$, let $\mathcal{F}_i(S)$ denote the candidates satisfying physical feasibility and separation relative to $S$. At iteration $k$,
+\begin{equation}
+s_k^*
+=
+\arg\max_{s\in\mathcal{F}_i(S_{i,k-1})}
+\left[
+F_i(S_{i,k-1}\cup\{s\})
+-
+F_i(S_{i,k-1})
+\right],
+\qquad
+S_{i,k}=S_{i,k-1}\cup\{s_k^*\},
+\end{equation}
+with deterministic tie-breaking, generating a nested core sequence $S_{i,0}\subseteq S_{i,1}\subseteq\cdots\subseteq S_{i,K_i}$ ($K_i\leq B_{\max}$). Both components---and thus $F_i(S)$---are monotone submodular.
+
+\subsection{Patient-Adaptive Stopping Rule}
+
+Using the presence-weighted predicted capture fraction $\widehat C_i(S) = F_i^{\mathrm{molecular}}(S)$ (for $Z_i \geq \epsilon$), for any threshold $\theta\in[0,1)$ we define
+\begin{equation}
+k_i(\theta)
+=
+\min\left\{
+k\in\{0,\ldots,K_i\}:
+\widehat C_i(S_{i,k})\geq\theta
+\right\},
+\qquad
+S_i(\theta)=S_{i,k_i(\theta)},
+\end{equation}
+setting $k_i(\theta)=K_i$ if the threshold is not reached, and explicitly setting $S_i(1)=S_{i,K_i}$. Because $\widehat C_i(S_{i,k})$ is non-decreasing in $k$, $\theta_1\geq\theta_2 \Longrightarrow S_i(\theta_2)\subseteq S_i(\theta_1)$, so the actual missed-archetype loss $L_i(\theta)=L_i(S_i(\theta))$ is non-increasing in $\theta$.
+
+\subsubsection{Abstention Floor}
+
+If $Z_i<\epsilon$, the predicted-capture statistic is uninformative, and the H\&E-only policy assigns the maximum feasible budget $S_i(\theta)=S_{i,K_i}$ for all $\theta\in\Theta$. These patients remain included in calibration losses.
+
+\subsection{Eligibility, Feasibility, and High-Probability Risk Calibration}
+
+ST-derived eligibility is defined as $E_i=\mathbb{I}[|\mathcal{A}_i^+|\geq A_{\min}]$, defining the target population risk $R(\theta)=\mathbb{E}[L_i(\theta)\mid E_i=1]$. We report the empirical maximum-budget risk $\widehat L_{\max}=\frac{1}{N_{\mathrm{cal}}}\sum_{i=1}^{N_{\mathrm{cal}}}L_i(1)$ alongside a physically constrained ST-oracle benchmark.
+
+Under i.i.d.\ draws from the eligible target population and a frozen pipeline, for each $\theta\in\Theta$ we test $H_\theta:R(\theta)>\alpha$ using the conservative Hoeffding--Bentkus $p$-value on $\widehat L_{\mathrm{cal}}(\theta)=\frac{1}{N_{\mathrm{cal}}}\sum_{i=1}^{N_{\mathrm{cal}}}L_i(\theta)$:
+\begin{equation}
+p(\theta)=\min\left\{
+\exp\left[-N_{\mathrm{cal}}h_1\left(\widehat L_{\mathrm{cal}}(\theta)\wedge\alpha,\alpha\right)\right],\;
+e\,\Pr\left[\operatorname{Bin}(N_{\mathrm{cal}},\alpha)\leq\left\lceil N_{\mathrm{cal}}\widehat L_{\mathrm{cal}}(\theta)\right\rceil\right]
+\right\},
+\end{equation}
+where $h_1(x,y)=x\log\frac{x}{y}+(1-x)\log\frac{1-x}{1-y}$. Fixed-sequence testing proceeds downward over $\theta_0=1, \theta_1=1-\Delta_\theta, \ldots, \theta_J=0$, rejecting $H_\theta$ whenever $p(\theta)\leq\delta$ and stopping at the first failure:
+\begin{equation}
+\widehat\theta_\delta
+=
+\min\left\{
+\theta\in\Theta:
+p(\theta')\leq\delta
+\text{ for every }\theta'\in\Theta
+\text{ with }\theta'\geq\theta
+\right\}.
+\end{equation}
+If $p(1)>\delta$, the procedure abstains. Fixed-sequence testing guarantees $\Pr_{\mathcal D_{\mathrm{cal}}}[R(\widehat\theta_\delta)\leq\alpha]\geq 1-\delta$ without a union bound over $\Theta$. Under zero observed calibration loss, $p(\theta)$ reduces exactly to
+\begin{equation}
+p(\theta)=(1-\alpha)^{N_{\mathrm{cal}}}.
+\end{equation}
