@@ -1,75 +1,72 @@
-# Risk-Controlled Spatial Sampling from H&E Slides (`rcst`)
+# Uncertainty-Aware, Risk-Controlled Spatial Sampling (`rcst`)
 
-Implementation scaffold for the research proposal:
-**"Risk-Controlled Spatial Sampling from H&E Slides: Uncertainty-Aware Submodular Selection under Geometric Constraints" (v11.0).**
+Implementation and manuscript repository for:
+**"Uncertainty-Aware, Risk-Controlled Submodular Selection under Geometric Constraints for Spatial Transcriptomics."**
 
 ## Overview
 
-`rcst` selects physically realizable circular tissue-sampling discs directly from routine H&E whole-slide images (WSIs) by combining:
-1. **H&E-to-ST Ensemble Prediction & Disc-Level Epistemic Uncertainty** (Sections 4 & 6) — aggregates correlated patch predictions at the physical disc level *before* computing ensemble disagreement.
-2. **Physical Sampling Geometry & Multiplicity-Corrected Area** (Section 5) — enforces disc radius $R$, minimum center separation $d_{\min} \ge 2R$, H&E-derived tumor purity, and tissue coverage without double-counting overlapping patch footprints.
-3. **Rarity-Weighted Submodular Facility Location** (Sections 7–9) — maximizes uncertainty-adjusted molecular coverage weighted by false-positive-floored archetype rarity.
-4. **Constrained Lazy Greedy + Exact ILP Verification** (Section 10) — constructs nested sampling sets $S_1 \subseteq \dots \subseteq S_{B_{\mathrm{greedy}}}$ with exact ILP / branch-and-bound optimality-gap verification on tractable instances.
-5. **Patient-Level Conformal Risk Control (CRC)** (Section 11) — calibrates the sampling budget $B \in \{1, \dots, B_{\max}, \bot\}$ using bounded, monotone union-based detection loss under patient-level exchangeability, with explicit abstention ($\bot$).
+`rcst` selects physically realizable, non-overlapping circular tissue cores directly from routine H&E whole-slide images (WSIs) to minimize required cores while controlling the missed molecular-archetype risk:
+
+1. **Physical Candidate Core Geometry** ([noisy_or.py](src/rcst/noisy_or.py), [geometry.py](src/rcst/geometry.py)) — enforces circular core radius $r$ ($d = 2r$), separation margin $\|\mathbf{c}_s - \mathbf{c}_{s'}\|_2 \ge d + \delta_{\mathrm{margin}}$, H&E-derived coverage & tumor purity eligibility, and center-based ST spot assignment.
+2. **Categorical Softmax Ensemble & OOF Presence Calibration** ([archetype_ensemble.py](src/rcst/archetype_ensemble.py)) — trains an $M$-head patient-bootstrapped softmax archetype classifier and an out-of-fold L2-regularized logistic presence calibrator $P^+_{i,a}$.
+3. **Combined Spatial + Noisy-OR Molecular Objective & Constrained Lazy Greedy** ([noisy_or.py](src/rcst/noisy_or.py), [optimization.py](src/rcst/optimization.py)) — maximizes $F_i(S) = \lambda F_i^{\mathrm{spatial}}(S) + (1 - \lambda) F_i^{\mathrm{molecular}}(S)$ with CELF lazy evaluation producing nested core sequences $S_{i,0} \subseteq S_{i,1} \subseteq \dots \subseteq S_{i,K_i}$ (plus exact binary ILP verification on tractable instances).
+4. **Patient-Adaptive Stopping & Statistical Risk Calibration** ([rcps.py](src/rcst/rcps.py), [crc.py](src/rcst/crc.py)) — stops each patient adaptively when predicted molecular capture $\widehat{C}_i(S_{i,k}) \ge \theta$ (with H&E-only abstention floor when $Z_i < \epsilon$), and calibrates $\theta$ using:
+   - **High-Probability Fixed-Sequence RCPS (Hoeffding--Bentkus bound):** $\Pr_{\mathcal{D}_{\mathrm{cal}}}[R(\widehat{\theta}_\delta) \le \alpha] \ge 1 - \delta$ (exact zero-loss minimum $N_{\mathrm{cal}} = \lceil \log(\delta) / \log(1-\alpha) \rceil$).
+   - **Marginal Conformal Risk Control (Angelopoulos et al., 2024):** $\mathbb{E}[L_{\mathrm{test}}(\widehat{\theta})] \le \alpha$ (practical even on smaller single cohorts of $N_{\mathrm{cal}} \approx 8\text{–}15$).
 
 ## Repository Layout
 
 ```text
 risk-controlled-st-sampling/
-├── configs/
-│   └── phase0_protocol.yaml         # Frozen protocol constants (Section 3.2)
-├── docs/
-│   ├── phase0_protocol.md           # Phase 0 pilot design & Go/No-Go criteria
-│   └── dataset_selection_guide.md   # HEST-1k / multi-cohort patient-count & CRC feasibility guide
+├── configs/phase0_protocol.yaml     # Frozen protocol constants
+├── docs/                            # Phase 0 Go/No-Go protocol & HEST-1k dataset guide
+├── manifests/                       # Frozen HEST v1.3.0 Kidney ccRCC (24 pts) & Breast IDC (31+5 pts) manifests
+├── paper/                           # LaTeX journal draft, Figure 1, Appendix proofs & verified BibTeX
 ├── src/rcst/
-│   ├── config.py                    # Protocol dataclasses & strict invariant checks
-│   ├── types.py                     # Core SlideData, PatientData, CandidateDisc types
-│   ├── splits.py                    # Patient-disjoint train/cal/test & LOCO splits
-│   ├── geometry.py                  # Candidate discs, multiplicity correction q_uc, ST mapping
-│   ├── prediction.py                # Ensemble H&E-to-ST models & disc-level uncertainty U_s
-│   ├── similarity.py                # Within-slide bandwidth, upper-tail k(u,s), uncertainty penalty
-│   ├── rarity.py                    # Archetypes, OOF false-positive floor p_floor, demand w_u
-│   ├── optimization.py              # Facility location, Constrained Lazy Greedy, Exact ILP & B&B
-│   ├── baselines.py                 # All 9 primary baselines from Section 12
-│   ├── crc.py                       # Reference presence R_i, loss L_i(B), CRC calibration & audit
-│   ├── phase0.py                    # End-to-end Phase 0 Feasibility Pilot runner
-│   └── data/
-│       ├── synthetic.py             # Multi-cohort synthetic WSI+ST generator (incl. negative controls)
-│       └── hest_adapter.py          # HEST-1k metadata auditor & AnnData loader adapter
+│   ├── archetype_ensemble.py        # M-head softmax ensemble + OOF logistic presence calibrator P^+_{i,a}
+│   ├── noisy_or.py                  # Spatial + noisy-OR molecular capture, CELF greedy, adaptive stopping, ST-oracle
+│   ├── rcps.py                      # Fixed-sequence Hoeffding-Bentkus RCPS & adaptive Marginal CRC
+│   ├── adaptive_pipeline.py         # End-to-end adaptive vs fixed-budget multi-baseline benchmark
+│   ├── geometry.py                  # Overlap-corrected quadrature geometry & ST spot mapping
+│   ├── prediction.py                # Ensemble regression & disc-level epistemic disagreement
+│   ├── similarity.py / rarity.py    # Similarity kernels, reference archetypes, rarity weights
+│   ├── optimization.py              # Constrained Lazy Greedy, Exact ILP (HiGHS / branch-and-bound)
+│   ├── crc.py / splits.py           # Fixed-budget CRC, patient-disjoint Train/Cal/Test & LOCO splits
+│   └── data/                        # Synthetic multi-cohort generator & HEST-1k metadata/AnnData adapter
 ├── scripts/
-│   ├── audit_hest_cohorts.py        # Audit HEST-1k metadata CSV for patient counts & CRC feasibility
-│   └── run_phase0_pilot.py          # Run the Phase 0 feasibility pilot (synthetic or HEST)
-└── tests/                           # Unit & invariant test suite
+│   ├── run_adaptive_benchmark.py    # Run finalized Adaptive Sampling + Marginal CRC + Hoeffding-Bentkus RCPS
+│   ├── run_phase0_pilot.py          # Run Phase 0 geometry, ILP gap, and baseline feasibility pilot
+│   ├── audit_hest_cohorts.py        # Audit HEST-1k metadata CSV for patient counts & CRC/RCPS feasibility
+│   ├── build_phase0_manifests.py    # Regenerate frozen Kidney ccRCC & Breast IDC manifests from HEST CSV
+│   └── download_hest_manifest.py    # Selective Hugging Face downloader (st_only / patches / full)
+└── tests/                           # 18 unit & Monte Carlo statistical-guarantee tests
 ```
 
-## Quickstart
+## Quickstart (Local CPU or Kaggle)
 
-### 1. Core installation (NumPy only — runs everywhere, including 32-bit/CPU machines)
-```powershell
+### 1. Clone and install (NumPy-only core runs anywhere)
+```bash
+git clone https://github.com/aazzaabidi/risk-controlled-st-sampling.git
+cd risk-controlled-st-sampling
 pip install -e .
 ```
-Or run directly via `PYTHONPATH=src`:
-```powershell
-$env:PYTHONPATH = "src"
-python scripts/run_phase0_pilot.py --output-dir outputs/phase0_synthetic
-```
-
-### 2. Full research stack (for real WSIs, pathology foundation models, ILP & HEST-1k)
-> **Note:** Real WSI feature extraction (`torch`, `timm`, `openslide`, `hest`, `scipy`) requires a **64-bit Python 3.10–3.12** environment (Linux GPU cluster or 64-bit Windows/WSL2).
+For real HEST-1k `.h5ad` / `.h5` files, PyTorch foundation models, and HiGHS ILP on Kaggle / 64-bit GPU environments:
 ```bash
 pip install -e ".[ilp,ml,hest,dev]"
 ```
 
-### 3. Run unit tests
-```powershell
-$env:PYTHONPATH = "src"
-python -m unittest discover -s tests -v
+### 2. Run unit tests (18 tests)
+```bash
+PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-### 4. Audit HEST-1k cohorts before downloading terabytes of WSIs
-Once you accept the gated terms at `MahmoodLab/hest` on Hugging Face and download `HEST_v1_1_0.csv` (or newer metadata CSV):
-```powershell
-$env:PYTHONPATH = "src"
-python scripts/audit_hest_cohorts.py --metadata-csv path/to/HEST_v1_1_0.csv --alpha 0.15
+### 3. Run the Adaptive Risk-Controlled Benchmark (Marginal CRC + Hoeffding--Bentkus RCPS)
+```bash
+PYTHONPATH=src python scripts/run_adaptive_benchmark.py --n-patients 60 --alpha 0.20 --delta 0.10
 ```
-This computes exact patient counts per organ/oncotree cancer type, cohort counts for LOCO, and checks the CRC feasibility floor $\frac{1}{N_{\mathrm{cal}}+1} < \alpha$.
+
+### 4. Selectively download curated HEST-1k cohorts on Kaggle
+```bash
+huggingface-cli login
+python scripts/download_hest_manifest.py --manifest manifests/kidney_ccrcc_visium.csv --components st_only --local-dir data/hest_ccrcc
+```

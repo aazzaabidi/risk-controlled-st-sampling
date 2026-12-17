@@ -1,0 +1,61 @@
+\section{Experimental Protocol}
+\label{sec:experiments}
+
+All study, geometry, model, and calibration parameters are frozen prior to running calibration and locked testing. The patient is enforced as the independent statistical unit across all splits, statistical comparisons, and calibration steps.
+
+\subsection{Datasets and Multi-Cohort Structure}
+\label{sec:datasets}
+
+We evaluate the framework on curated human cancer cohorts from HEST-1k (v1.3.0) \citep{jaume2024hest}, selected via an explicit patient-level audit verifying unique patient identifiers, spatial spot density, and CRC sample-size feasibility (\Cref{tab:cohorts}):
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Track 1 — Kidney Clear Cell Renal Cell Carcinoma (ccRCC, Visium):} 24 unique patients (24 slides, zero missing patient IDs) profiled with 10x Genomics Visium ($100\,\mu\text{m}$ spot pitch, $55\,\mu\text{m}$ spot diameter, median 3{,}206 QC spots/slide, 36{,}601 genes) \citep{meylan2022tertiary}. This cohort provides high-resolution Visium geometry and well-characterized tertiary lymphoid structures (TLS) representing a clinically important minority spatial state.
+  \item \textbf{Track 2 — Invasive Breast Carcinoma (IDC, Multi-Cohort):} 31 confirmed unique patients (104 slides) across two independent whole-transcriptome spatial transcriptomics cohorts---ST-Net (23 patients, 68 slides) \citep{he2020integrating} and HER2ST (8 patients, 36 slides) \citep{andersson2021spatial} ($200\,\mu\text{m}$ pitch, 15{,}396--17{,}940 genes)---supplemented by 6 external whole-transcriptome 10x Visium IDC slides (5 unique patients after deduplicating serial sections) for cross-cohort and cross-platform distribution-shift evaluation.
+\end{itemize}
+\tbd{If you pool additional GEO / STimage-1K4M cohorts on Kaggle, add their verified row(s) to Table~\ref{tab:cohorts}.}
+
+\begin{table}[t]
+\centering
+\caption{Curated human cancer spatial transcriptomics cohorts audited from HEST-1k (v1.3.0). Unique patients are strictly deduplicated across serial sections prior to train/calibration/test partitioning.}
+\label{tab:cohorts}
+\small
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Cohort} & \textbf{Cancer / Platform} & \textbf{Slides} & \textbf{Unique Patients} & \textbf{Pitch ($\mu$m)} & \textbf{Med.\ Spots / Slide} \\
+\midrule
+Meylan et al.\ \citep{meylan2022tertiary} & Kidney ccRCC / Visium & 24 & 24 & 100 & 3{,}206 \\
+ST-Net \citep{he2020integrating} & Breast IDC / Legacy ST & 68 & 23 & 200 & 454 \\
+HER2ST \citep{andersson2021spatial} & Breast IDC / Legacy ST & 36 & 8 & 200 & 325 \\
+External IDC Visium \citep{jaume2024hest} & Breast IDC / Visium & 6 & 5 & 100 & 3{,}914 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Frozen Protocol Constants and Partitioning}
+\label{sec:protocol_constants}
+
+Default physical geometry parameters mirror standard $1.0\,\text{mm}$ tissue microarray coring: disc radius $R = 500\,\mu\text{m}$, minimum center separation $\dmin = 1{,}000\,\mu\text{m} \ge 2R$, grid spacing $\delta = 250\,\mu\text{m}$, purity threshold $\taupur = 0.30$, coverage threshold $\taucov = 0.70$, maximum sampling budget $\Bmax = 8$, and minimum evaluable spots $\mdisc = 10$ (with platform-matched sensitivity analyses for $200\,\mu\text{m}$ legacy ST). Patch representations are extracted from a frozen pathology foundation encoder $\phi$ \citep{chen2024uni}, predicting a standardized panel of $G$ highly variable / spatially informative genes with ensemble size $M \in \{5, 10, 20\}$, $K = 6$ reference molecular archetypes, default rarity exponent $\gamma = 0.5$, bandwidth floor $\beta = 0.5$, upper-tail fraction $q = 0.25$, and uncertainty penalty cap $\lambdamax = 0.5$.
+
+Patients are partitioned into strictly disjoint training, calibration, and locked test splits. All predictor weights, archetypes, OOF uncertainty scale $Q$, OOF rarity floor $\pfloor$, and hyperparameters are fitted exclusively on training patients via patient-level cross-validation. Calibration patients are accessed only once to evaluate the frozen policy and compute $\Bhat$ via \Cref{alg:crc}. Locked test patients are evaluated once without modifying the policy. Leave-one-cohort-out (LOCO) validation evaluates cross-cohort generalization and tests whether uncertainty awareness mitigates distribution shift (H2).
+
+\subsection{Baselines, Metrics, Ablations, and Negative Controls}
+\label{sec:baselines_metrics}
+
+All methods operate on identical candidate disc sets $C_i$, identical separation constraints $\dmin$, and matched sampling budgets:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \emph{Random feasible sampling};
+  \item \emph{Tumor-purity-ranked feasible sampling};
+  \item \emph{Geometric dispersion} (farthest-point / $k$-center);
+  \item \emph{Constrained $k$-medoids} on disc-aggregated H\&E foundation embeddings;
+  \item \emph{Deterministic molecular facility location} ($\lambda = 0, \lambdarare = 0$);
+  \item \emph{Uncertainty-only molecular facility location} ($\lambda > 0, \lambdarare = 0$);
+  \item \emph{Rarity-only molecular facility location} ($\lambda = 0, \lambdarare > 0$);
+  \item \emph{Full uncertainty- and rarity-aware facility location} (proposed);
+  \item \emph{True-ST oracle facility location} (upper-bound ceiling using ground-truth ST).
+\end{enumerate}
+Secondary baselines include $k$-NN and Mahalanobis embedding-density uncertainty and constrained determinantal point processes.
+
+\paragraph{Evaluation Metrics.}
+All primary metrics are aggregated at the patient level: (i) \emph{molecular reconstruction} (normalized true-ST coverage, disc-level MSE, gene-level Pearson $r$); (ii) \emph{molecular-state detection} (reference-archetype recall, patient-level detection loss $L_i(B)$, minority-state recall, de novo cluster recall); (iii) \emph{optimization quality} (objective value, greedy-to-ILP optimality gap, runtime, geometric packing feasibility $\Bfeas(i)$ and $\Bgreedy(i)$); and (iv) \emph{statistical risk control} (empirical marginal test risk, certification and abstention rates, conditional non-abstained risk, risk on $R_i \ne \varnothing$, calibrated budget $\Bhat$, and attainable floor $1/(\Ncal + 1)$).
+
+\paragraph{Ablations and Negative Controls.}
+Mandatory ablations examine the 2D $(\lambda, \lambdarare)$ grid, additive versus multiplicative uncertainty penalties, disc-level versus patch-level ensemble variance, ensemble sizes $M \in \{5, 10, 20\}$, similarity aggregations (upper-tail, max, mean, centroid), and alternative rarity-floor percentiles (90th, 95th, 99th). Mandatory negative controls include homogeneous-tumor slides, false rare-state auditing, sequencing-depth downsampling, image-to-ST registration jitter, patch-overlap correction verification, and $\ge 50\%$ spot-area overlap sensitivity.

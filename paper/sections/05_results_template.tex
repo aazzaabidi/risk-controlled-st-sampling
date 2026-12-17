@@ -1,0 +1,93 @@
+\section{Results}
+\label{sec:results}
+
+\noindent\textit{Note to author: Replace all \tbd{\dots} entries below with verified outputs from your locked Kaggle runs. Do not tune hyperparameters after inspecting locked-test tables.}
+
+\subsection{Physical Feasibility and H\&E-to-ST Predictive Signal}
+\label{sec:res_feasibility}
+
+Across the \tbd{N} audited patients, candidate disc construction at $R = 500\,\mu\text{m}$ and $\dmin = 1{,}000\,\mu\text{m}$ yielded a median of \tbd{median $|C_i|$} eligible discs per slide and a median maximum feasible packing budget $\Bfeas(i)$ of \tbd{median $\Bfeas$}, with \tbd{pct}\% of patients able to accommodate at least $B = 4$ non-overlapping discs. On out-of-fold training patients, the H\&E-to-ST ensemble ($M = 10$) achieved a mean gene-level Pearson correlation of \tbd{$r \pm \text{SD}$}, and disc-level epistemic disagreement $\Uepi$ exhibited a patient-level Spearman correlation of \tbd{$\rho$} with true disc-level molecular MSE. The fitted OOF normalization scale was $Q = \tbd{Q}$ and the 95th-percentile absent-archetype prevalence floor was $\pfloor = \tbd{\pfloor}$ (estimated over \tbd{n\_absent} absent-archetype observations).
+
+\subsection{Molecular Guidance, Uncertainty, and Rarity Awareness (H1--H3)}
+\label{sec:res_baselines}
+
+\Cref{tab:baselines} summarizes locked-test performance across all nine primary baselines under matched geometric constraints. \tbd{Summarize whether deterministic FL beats random, purity, geometric dispersion, and morphology $k$-medoids (H1); whether disc-level uncertainty improves worst-case / LOCO reliability (H2); and whether rarity weighting improves minority-state recall (e.g., TLS in ccRCC) without inflating false-positive rare-state selections on homogeneous controls (H3).}
+
+\begin{table}[t]
+\centering
+\caption{Primary baseline comparison on locked test patients under identical candidate disc geometries ($R=500\,\mu\text{m}$, $d_{\min}=1{,}000\,\mu\text{m}$). Values report patient-level mean $\pm$ SD.}
+\label{tab:baselines}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Selection Method} & \textbf{True-ST Cov.\ (@$B{=}4$)} & \textbf{Archetype Recall (@$B{=}4$)} & \textbf{Minority Recall (@$B{=}4$)} & \textbf{Detection Loss $L_i(4)$} \\
+\midrule
+1. Random feasible & \tbd{0.000} & \tbd{0.000} & \tbd{0.000} & \tbd{0.000} \\
+2. Purity-ranked & \tbd{0.000} & \tbd{0.000} & \tbd{0.000} & \tbd{0.000} \\
+3. Geometric dispersion & \tbd{0.000} & \tbd{0.000} & \tbd{0.000} & \tbd{0.000} \\
+4. Morphology $k$-medoids & \tbd{0.000} & \tbd{0.000} & \tbd{0.000} & \tbd{0.000} \\
+\midrule
+5. Deterministic FL & \tbd{0.000} & \tbd{0.000} & \tbd{0.000} & \tbd{0.000} \\
+6. Uncertainty-only FL & \tbd{0.000} & \tbd{0.000} & \tbd{0.000} & \tbd{0.000} \\
+7. Rarity-only FL & \tbd{0.000} & \tbd{0.000} & \tbd{0.000} & \tbd{0.000} \\
+8. Full RCST FL (proposed) & \tbd{0.000} & \tbd{0.000} & \tbd{0.000} & \tbd{0.000} \\
+\midrule
+9. True-ST Oracle FL (ceiling) & \tbd{0.000} & \tbd{0.000} & \tbd{0.000} & \tbd{0.000} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Optimization Quality and Exact ILP Verification}
+\label{sec:res_ilp}
+
+Across all tested slides, constrained lazy greedy (\Cref{alg:lazy_greedy}) reproduced ordinary constrained greedy bit-for-bit identically while reducing marginal-gain evaluations by \tbd{speedup}$\times$. On tractable instances verified against the exact binary ILP \eqref{eq:ilp_obj} (\Cref{tab:ilp}), lazy greedy achieved a mean approximation ratio of \tbd{ratio} (mean optimality gap \tbd{gap}\%), far tighter than the $\frac{1}{6}$ worst-case $5$-system bound of \Cref{prop:five_system}.
+
+\begin{table}[t]
+\centering
+\caption{Optimization audit comparing Constrained Greedy (Algorithm~\ref{alg:greedy}) against exact binary ILP on tractable patient instances.}
+\label{tab:ilp}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Cohort} & \textbf{Budget $B$} & \textbf{Med.\ $|C_i|$} & \textbf{Mean Greedy / ILP} & \textbf{Max Gap (\%)} & \textbf{Med.\ Runtime (Lazy vs.\ ILP)} \\
+\midrule
+Kidney ccRCC (Visium) & 4 / 8 & \tbd{--} & \tbd{0.99+} & \tbd{--} & \tbd{-- ms vs.\ -- s} \\
+Breast IDC (STNet + HER2ST) & 4 / 8 & \tbd{--} & \tbd{0.99+} & \tbd{--} & \tbd{-- ms vs.\ -- s} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Patient-Level Conformal Risk Control and LOCO Robustness (H4)}
+\label{sec:res_crc}
+
+\Cref{tab:crc} reports patient-level CRC calibration outcomes, empirical marginal test risk, abstention rate, conditional risk among non-abstained patients, and out-of-cohort LOCO behavior. Under exchangeable in-domain splits, \tbd{report whether marginal test risk stayed $\le \alpha$, the selected budget $\Bhat$, and behavior as $\Ncal$ and $\alpha$ vary}. Under LOCO cross-cohort evaluation, \tbd{report explicit distribution-shift impact on marginal risk and abstention, highlighting the empirical boundary of exchangeability}.
+
+\begin{table}[t]
+\centering
+\caption{Patient-level Conformal Risk Control (CRC) reporting suite across target risk levels $\alpha$ and evaluation regimes (in-domain exchangeable vs.\ out-of-cohort LOCO).}
+\label{tab:crc}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Setting / Cohort} & $N_{\mathrm{cal}}$ & \textbf{Floor} $\frac{1}{N_{\mathrm{cal}}+1}$ & $\alpha$ & $\widehat{B}$ & \textbf{Abstain} & \textbf{Marg.\ Risk} & \textbf{Cond.\ Risk ($R_i{\ne}\varnothing$)} \\
+\midrule
+Kidney ccRCC (in-domain) & \tbd{--} & \tbd{--} & 0.20 & \tbd{--} & \tbd{--} & \tbd{--} & \tbd{--} \\
+Breast IDC (in-domain) & \tbd{--} & \tbd{--} & 0.20 & \tbd{--} & \tbd{--} & \tbd{--} & \tbd{--} \\
+Breast IDC (LOCO shift) & \tbd{--} & \tbd{--} & 0.20 & \tbd{--} & \tbd{--} & \tbd{--} & \tbd{--} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Ablations and Negative Controls}
+\label{sec:res_ablations}
+
+\tbd{Report key findings from: (i) 2D $(\lambda, \lambdarare)$ sweep, (ii) disc-level vs.\ patch-level variance, (iii) ensemble vs.\ $k$-NN/Mahalanobis uncertainty, (iv) additive vs.\ multiplicative penalties, (v) upper-tail $q$ vs.\ max/mean/centroid similarity, (vi) homogeneous negative controls and false rare-state audit, and (vii) registration jitter and $\ge 50\%$ spot-area overlap sensitivity.}

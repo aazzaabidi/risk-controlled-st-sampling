@@ -1,0 +1,25 @@
+\section{Discussion}
+\label{sec:discussion}
+
+Selecting physically extractable tissue regions for spatial transcriptomics from routine H\&E slides sits at the intersection of predictive modeling, combinatorial geometry, and statistical decision theory. By formulating candidate units as multiplicity-corrected physical discs rather than independent image patches, aggregating ensemble disagreement at the disc level, protecting rarity weighting with an out-of-fold false-positive floor, and calibrating patient-level budgets through bounded monotone conformal risk control, the proposed framework converts noisy H\&E-to-ST predictions into auditable experimental-design decisions.
+
+\paragraph{Positioning of Optimization and Statistical Guarantees.}
+Two methodological separations are central to interpreting our framework accurately. First, the uncertainty penalty $\lambda U_s$ in \eqref{eq:sim_additive} is a selection heuristic that guides which discs are preferred under model disagreement; it does not provide a calibrated probability of biological recovery. Formal finite-sample risk control enters strictly at the patient level through \Cref{alg:crc}, whose validity (\Cref{thm:crc}) relies solely on patient-level exchangeability, a frozen policy, and monotonicity of the union-based loss---and does not require the underlying H\&E-to-ST ensemble to be perfectly calibrated. Second, while \Cref{prop:five_system} proves a clean $\frac{1}{6}$ worst-case approximation factor for equal-radius Euclidean disc packing via $5$-system theory, exact binary ILP verification provides direct empirical evidence of how closely constrained lazy greedy tracks global optimality on actual tissue geometries.
+
+\subsection{Limitations and Practical Boundaries}
+\label{sec:limitations}
+
+Several important limitations bound the scope of the framework and should guide translational deployment:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Histological identifiability ceiling.} Routine H\&E morphology cannot capture every transcriptional program; molecular states that lack visible morphological correlates will remain indistinguishable to any H\&E-based predictor, creating an irreducible gap relative to the True-ST oracle.
+  \item \textbf{Epistemic uncertainty under severe shift.} Ensemble disagreement is a finite-ensemble proxy and can underestimate predictive error under strong scanner, staining, or cohort shifts. Comparing against embedding-density baselines and auditing uncertainty--error correlation under LOCO evaluation remains essential.
+  \item \textbf{Predicted rarity artifacts.} Even with the out-of-fold floor $\pfloor$, systematic false-positive rare-state predictions on homogeneous slides can degrade efficiency; negative-control audits are therefore mandatory, and rarity weighting should be ablated or dropped whenever it fails to yield net true minority-state gains.
+  \item \textbf{Surrogate coverage versus discrete detection.} Maximizing continuous submodular facility location $F(S)$ is a tractable surrogate and does not directly optimize discrete archetype detection loss $L_i(S)$.
+  \item \textbf{Geometric feasibility and capture-area boundaries.} Physical separation $\dmin \ge 2R$ can tightly limit the feasible budget $\Bfeas(i)$ on small biopsies or standard $6.5 \times 6.5\,\text{mm}$ Visium capture areas. Furthermore, retrospective benchmarking restricted to the ST capture window cannot fully capture whole-slide extrapolation behavior or wet-lab coring and RNA-degradation variability.
+  \item \textbf{Marginal versus conditional CRC and sample-size floor.} \Cref{thm:crc} controls \emph{marginal} expected risk across exchangeable calibration and test draws (including zero-loss abstention), not conditional risk among non-abstained patients, and does not automatically hold across unseen cohorts under distribution shift. Moreover, the irreducible floor $1/(\Ncal + 1)$ dictates that small single-cohort ST studies cannot certify aggressive risk targets without multi-cohort patient pooling.
+\end{enumerate}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We introduced a unified, risk-controlled spatial sampling framework for selecting physically realizable tissue-sampling discs directly from routine H\&E whole-slide images. Integrating frozen pathology foundation representations, disc-level epistemic disagreement, false-positive-floored rarity-weighted submodular facility location, constrained lazy-greedy optimization with exact ILP verification, and patient-level conformal risk control with explicit abstention, the framework bridges H\&E-to-ST prediction with statistically defensible spatial experimental design. Through rigorous patient-disjoint evaluation, oracle benchmarking, negative controls, and cross-cohort validation, this work establishes a reproducible foundation for making spatial transcriptomics profiling more cost-effective, biologically representative, and statistically transparent.

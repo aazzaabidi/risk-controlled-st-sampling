@@ -1,0 +1,51 @@
+% Mathematical macros & theorem environments aligned with Proposal v11.0
+
+% Theorem environments
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{assumption}{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+% Placeholder macro for Kaggle experimental numbers (easy to grep before submission)
+\newcommand{\tbd}[1]{\textcolor{red!75!black}{\textbf{[TBD: #1]}}}
+
+% Sets & Operators
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Ind}[1]{\mathbf{1}\{#1\}}
+\newcommand{\norm}[1]{\left\|#1\right\|_2}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator{\median}{median}
+\DeclareMathOperator{\Purity}{Purity}
+\DeclareMathOperator{\Coverage}{Coverage}
+
+% Domain-specific notation (Proposal v11.0)
+\newcommand{\Ddisc}{D_c}
+\newcommand{\dmin}{d_{\min}}
+\newcommand{\taupur}{\tau_{\mathrm{purity}}}
+\newcommand{\taucov}{\tau_{\mathrm{coverage}}}
+\newcommand{\mpat}{m_{\mathrm{patient}}}
+\newcommand{\mdisc}{m_{\mathrm{disc}}}
+\newcommand{\Bmax}{B_{\max}}
+\newcommand{\Bfeas}{B_{\mathrm{feas}}}
+\newcommand{\Bgreedy}{B_{\mathrm{greedy}}}
+\newcommand{\Bhat}{\widehat{B}}
+\newcommand{\Bplus}{\mathcal{B}^{+}}
+\newcommand{\abstain}{\bot}
+\newcommand{\Ncal}{N_{\mathrm{cal}}}
+\newcommand{\Rcalhat}{\widehat{R}_{\mathrm{cal}}}
+\newcommand{\Uepi}{U_s^{\mathrm{epi}}}
+\newcommand{\sigmaglob}{\sigma_{\mathrm{global}}}
+\newcommand{\Omegaelig}{\Omega_{\mathrm{elig}}}
+\newcommand{\pfloor}{p_{\mathrm{floor}}}
+\newcommand{\rhotilde}{\tilde{\rho}}
+\newcommand{\rhomax}{\rho_{\max}}
+\newcommand{\lambdamax}{\lambda_{\max}}
+\newcommand{\lambdarare}{\lambda_{\mathrm{rare}}}

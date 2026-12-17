@@ -1,6 +1,23 @@
-"""Risk-Controlled Spatial Sampling from H&E Slides (Proposal v11.0)."""
+"""Risk-Controlled Spatial Sampling from H&E Slides."""
 
+from .adaptive_pipeline import run_adaptive_benchmark
+from .archetype_ensemble import ArchetypeClassifierEnsemble, PresenceCalibrator
 from .config import ProtocolConfig
+from .noisy_or import (
+    AdaptiveCoreConfig,
+    AdaptiveSelectionTrace,
+    CoreGeometryAndTruth,
+    build_cores_and_ground_truth,
+    compute_core_capture_probs_noisy_or,
+    run_constrained_greedy_combined,
+)
+from .rcps import (
+    AdaptiveCalibrationResult,
+    calibrate_crc_marginal_adaptive,
+    calibrate_rcps_hoeffding_bentkus,
+    hoeffding_bentkus_pvalue,
+    min_n_cal_hoeffding_bentkus,
+)
 from .types import (
     CandidateDiscSet,
     CRCResult,
@@ -11,9 +28,23 @@ from .types import (
 
 __all__ = [
     "ProtocolConfig",
+    "AdaptiveCoreConfig",
     "SlideData",
     "PatientData",
     "CandidateDiscSet",
+    "CoreGeometryAndTruth",
     "SelectionResult",
+    "AdaptiveSelectionTrace",
     "CRCResult",
+    "AdaptiveCalibrationResult",
+    "ArchetypeClassifierEnsemble",
+    "PresenceCalibrator",
+    "build_cores_and_ground_truth",
+    "compute_core_capture_probs_noisy_or",
+    "run_constrained_greedy_combined",
+    "hoeffding_bentkus_pvalue",
+    "min_n_cal_hoeffding_bentkus",
+    "calibrate_rcps_hoeffding_bentkus",
+    "calibrate_crc_marginal_adaptive",
+    "run_adaptive_benchmark",
 ]

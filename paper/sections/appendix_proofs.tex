@@ -1,0 +1,45 @@
+\section{Theoretical Proofs and Exact ILP Formulation}
+\label{app:proofs}
+
+\subsection{Submodularity, Lazy-Greedy Equivalence, and 5-System Packing Bound}
+
+\begin{proposition}[Monotonicity, Submodularity, and Exact Lazy Equivalence]
+\label{prop:submodular}
+For fixed weights $w_u \ge 0$ and similarities $a(u, s) \ge 0$, the facility-location objective $F(S) = \sum_u w_u \max_{s \in S} a(u, s)$ (with $F(\varnothing) = 0$) is normalized, monotone non-decreasing, and submodular. Consequently, lazy evaluation (CELF) \cite{leskovec2007celf} with deterministic tie-breaking returns the exact same nested sets $(S_1, \dots, S_{B_{\mathrm{greedy}}})$ as ordinary constrained greedy (Algorithm~\ref{alg:greedy}).
+\end{proposition}
+\begin{proof}
+For each fixed $u$, $f_u(S) = \max_{s \in S} a(u, s)$ is normalized and monotone since $a(u, s) \ge 0$. For any $A \subseteq B \subseteq C_i$ and $s \notin B$, letting $m_A = \max_{j \in A} a(u, j) \le \max_{j \in B} a(u, j) = m_B$, we have $f_u(A \cup \{s\}) - f_u(A) = \max(0, a(u, s) - m_A) \ge \max(0, a(u, s) - m_B) = f_u(B \cup \{s\}) - f_u(B)$. As a nonnegative sum of submodular functions, $F$ is normalized, monotone, and submodular. By diminishing returns, cached marginal gains in the CELF priority queue upper-bound current gains, so the top verified feasible candidate matches ordinary greedy identically.
+\end{proof}
+
+\begin{proposition}[Equal-Radius Unit-Disk 5-System Approximation Bound]
+\label{prop:five_system}
+Let $\mathcal{I} = \{S \subseteq C_i : |S| \le B \text{ and } \|c_a - c_b\|_2 \ge d_{\min}\;\forall\, a \ne b \in S\}$ be the collection of feasible equal-radius separated disc subsets in $\mathbb{R}^2$. Then $(C_i, \mathcal{I})$ is a $5$-independence system, and the constrained greedy output satisfies $F(S_{B_{\mathrm{greedy}}}) \ge \frac{1}{6}\, F(S^*)$, where $S^* \in \arg\max_{S \in \mathcal{I}} F(S)$.
+\end{proposition}
+\begin{proof}
+First, suppose $c_1, \dots, c_m \in C_i$ all conflict with a center $c$ ($\|c_a - c\|_2 < d_{\min}$) while being mutually feasible ($\|c_a - c_b\|_2 \ge d_{\min}$ for $a \ne b$). Let $r_a = \|c_a - c\|_2 < d_{\min}$, $r_b = \|c_b - c\|_2 < d_{\min}$, and $\theta_{ab} = \angle(c_a - c, c_b - c)$. If $\theta_{ab} \le \pi/3$, then $\cos\theta_{ab} \ge \frac{1}{2}$ and the law of cosines gives
+\[
+  \|c_a - c_b\|_2^2 = r_a^2 + r_b^2 - 2 r_a r_b \cos\theta_{ab} \le \max(r_a, r_b)^2 < d_{\min}^2,
+\]
+a contradiction. Thus $\theta_{ab} > \pi/3$ for all distinct pairs, implying $m \cdot (\pi/3) < 2\pi$ and hence $m \le 5$ (the conflict graph is $5$-claw-free).
+
+Next, fix any subset $A \subseteq C_i$ and two maximal independent sets $J_1, J_2 \subseteq A$ of $\mathcal{I}$ with $|J_1| \le |J_2|$. If $|J_1| = B$, then $|J_2| \le B = |J_1| \le 5|J_1|$. Otherwise $|J_1| < B$, so every $x \in J_2 \setminus J_1$ is prevented from joining $J_1$ by a conflict edge to some $y \in J_1 \setminus J_2$. Since $J_2$ is an independent set, each $y \in J_1 \setminus J_2$ conflicts with at most $5$ elements of $J_2 \setminus J_1$, giving $|J_2| = |J_1 \cap J_2| + |J_2 \setminus J_1| \le |J_1 \cap J_2| + 5|J_1 \setminus J_2| \le 5|J_1|$. Therefore $(C_i, \mathcal{I})$ is a $5$-system, and \cite{fisher1978analysis} yields $F(S_{B_{\mathrm{greedy}}}) \ge \frac{1}{5+1}F(S^*) = \frac{1}{6}F(S^*)$.
+\end{proof}
+
+\subsection{Exact Binary ILP Verification Formulation}
+
+On tractable instances, greedy optimality gaps are audited against the exact mixed-integer linear program with binary disc indicators $x_s \in \{0, 1\}$ and fractional assignments $y_{us} \in [0, 1]$:
+\begin{align}
+  \max_{x, y} \quad & \sum_{u, s} w_u a(u, s)\, y_{us} \\
+  \text{s.t.} \quad & \sum_{s \in C_i} y_{us} \le 1 \;\;\forall u, \qquad
+                      y_{us} \le x_s \;\;\forall u, s, \qquad
+                      \sum_{s \in C_i} x_s \le B, \nonumber \\
+                    & x_a + x_b \le 1 \;\;\forall (a, b) \text{ with } \|c_a - c_b\|_2 < d_{\min}, \qquad
+                      x_s \in \{0, 1\},\;\; 0 \le y_{us} \le 1. \nonumber
+\end{align}
+
+\subsection{Patient-Level Conformal Risk Control Theorem}
+
+\begin{theorem}[Finite-Sample Marginal Risk Control {\cite[Theorem~1]{angelopoulos2024conformal}}]
+\label{thm:crc}
+Assume the $N_{\mathrm{cal}}$ calibration patients and a future test patient are exchangeable draws from the target patient distribution, and the selection policy $\pi$ is frozen independently of calibration and test patients. Order $\mathcal{B}^+ = \{1, \dots, B_{\max}, \bot\}$ as $1 < 2 < \dots < B_{\max} < \bot$ with $L_i(\bot) = 0$. Because $L_i(B) \in [0, 1]$ is non-increasing along $\mathcal{B}^+$, the budget $\widehat{B}$ returned by~\eqref{eq:crc_simple} satisfies $\mathbb{E}[L_{\mathrm{test}}(\widehat{B})] \le \alpha$.
+\end{theorem}

@@ -26,8 +26,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[ilp,dev]"
 
-      - name: Run unit tests
+      - name: Run full unit test suite
         run: pytest -v
 
-      - name: Run Phase 0 synthetic smoke test
-        run: python scripts/run_phase0_pilot.py --n-patients 24 --alpha 0.20 --output-dir outputs/ci_smoke
+      - name: Run Adaptive RCPS/CRC benchmark smoke test
+        run: python scripts/run_adaptive_benchmark.py --n-patients 36 --alpha 0.20 --delta 0.10 --output-dir outputs/ci_adaptive
+
+      - name: Run Phase 0 ILP & geometry smoke test
+        run: python scripts/run_phase0_pilot.py --n-patients 24 --alpha 0.20 --output-dir outputs/ci_phase0
