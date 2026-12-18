@@ -26,7 +26,7 @@ H\&E eligibility & Tumor purity $\ge 0.30$, tissue coverage $\ge 0.50$ \\
 Molecular model & Frozen UNI embeddings \cite{chen2024uni}, $M = 10$ softmax heads, $A = 6$ archetypes \\
 Ground-truth ST events & Presence $\tau_{\mathrm{pres}} = \max(5, \lceil 0.01 N_{\mathrm{QC}} \rceil)$; capture $\sum_{s\in S} N_{i,s,a} > 0$; $A_{\min} = 1$ \\
 Objective \& stopping & $\lambda \in [0, 1]$ (default $0.25$), $\omega_a = 1$, $\epsilon = 10^{-3}$, $\Theta = \{0, 0.02, \dots, 1\}$ \\
-Statistical calibration & Target risk $\alpha \in \{0.15, 0.20\}$, confidence $1 - \delta = 0.90$ ($\delta = 0.10$); HB RCPS \& Marginal CRC \\
+Statistical calibration & Target risk $\alpha \in \{0.15, 0.20\}$, confidence $1 - \delta = 0.90$ ($\delta = 0.10$); Hoeffding--Bentkus RCPS \& marginal CRC \\
 Explainability audit & Contrastive neighborhood $\mathcal{N}(x)$ within $2d$; top-$20$ markers $\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$; ST \& CellViT grounding \\
 \bottomrule
 \end{tabular}%
