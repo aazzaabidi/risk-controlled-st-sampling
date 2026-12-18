@@ -26,7 +26,7 @@ H\&E eligibility & Tumor purity $\ge 0.30$, tissue coverage $\ge 0.50$ \\
 Molecular model & Frozen UNI embeddings \cite{chen2024uni}, $M = 10$ softmax heads, $A = 6$ archetypes \\
 Ground-truth ST events & Presence $\tau_{\mathrm{pres}} = \max(5, \lceil 0.01 N_{\mathrm{QC}} \rceil)$; capture $\sum_{s\in S} N_{i,s,a} > 0$; $A_{\min} = 1$ \\
 Objective \& stopping & $\lambda \in [0, 1]$ (default $0.25$), $\omega_a = 1$, $\epsilon = 10^{-3}$, $\Theta = \{0, 0.02, \dots, 1\}$ \\
-Statistical calibration & Target risk $\alpha \in \{0.15, 0.20\}$, confidence $1 - \delta = 0.90$ ($\delta = 0.10$); Hoeffding--Bentkus RCPS \& marginal CRC \\
+Statistical calibration & Target risk $\alpha \in \{0.15, 0.20\}$, confidence $1 - \delta = 0.90$ ($\delta = 0.10$); HB RCPS \& Marginal CRC \\
 Explainability audit & Contrastive neighborhood $\mathcal{N}(x)$ within $2d$; top-$20$ markers $\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$; ST \& CellViT grounding \\
 \bottomrule
 \end{tabular}%
@@ -53,9 +53,9 @@ All competing methods operate on identical eligible candidate cores $\mathcal{S}
 
 All metrics are aggregated at the patient level across eligible test patients ($E_i = 1$):
 \begin{itemize}
-  \item \textbf{Risk control and sample efficiency:} Realized test missed-archetype risk versus target $\alpha$, empirical maximum-budget residual risk $\widehat{L}_{\max}$, certification versus abstention rate, and the mean and distribution (median, interquartile range (IQR), min--max) of cores selected per patient $k_i(\widehat{\theta}_\delta)$. Because single HEST cohorts have moderate patient counts ($N_{\mathrm{cal}} \approx 8\text{--}12$), we report both high-probability Hoeffding--Bentkus RCPS \cite{bates2021distribution} and marginal CRC \cite{angelopoulos2024conformal} alongside calibration-size scaling curves.
+  \item \textbf{Risk control and sample efficiency:} Realized test missed-archetype risk versus target $\alpha$, empirical maximum-budget residual risk $\widehat{L}_{\max}$, certification versus abstention rate, and the mean and distribution (median, IQR, min--max) of cores selected per patient $k_i(\widehat{\theta}_\delta)$. Because single HEST cohorts have moderate patient counts ($N_{\mathrm{cal}} \approx 8\text{--}12$), we report both high-probability Hoeffding--Bentkus RCPS \cite{bates2021distribution} and marginal Conformal Risk Control \cite{angelopoulos2024conformal} alongside calibration-size scaling curves.
   \item \textbf{Model and probability calibration:} Out-of-fold patch archetype accuracy, calibration of predicted presence $P^+_{i,a}$ and capture $\widehat{C}_i(S)$ (Brier score), and abstention-floor trigger rate ($Z_i < \epsilon$).
-  \item \textbf{Physical feasibility and optimization:} Distribution of eligible cores $|\mathcal{S}_i|$, feasible sequence lengths $K_i$, and greedy-to-exact integer linear programming (ILP) optimality gap on tractable instances.
+  \item \textbf{Physical feasibility and optimization:} Distribution of eligible cores $|\mathcal{S}_i|$, feasible sequence lengths $K_i$, and greedy-to-exact-ILP optimality gap on tractable instances.
 \end{itemize}
 
 \subsection{Quantitative Explainability Evaluation}
@@ -78,6 +78,6 @@ To isolate the contribution of each component and test failure modes, we conduct
   \item \textbf{Ensemble uncertainty:} Compare $M \in \{1, 5, 10, 20\}$, where $M = 1$ tests a deterministic predictor without epistemic averaging.
   \item \textbf{Adaptive versus fixed budget:} Quantify core savings of $k_i(\widehat{\theta}_\delta)$ over constant-budget certification at matched realized risk.
   \item \textbf{Event and archetype sensitivity:} Vary capture threshold ($\sum N_{i,s,a} \ge 1$ vs.\ $\ge 3$ spots), presence threshold $\tau_{\mathrm{pres}}$, archetype count $A \pm 2$, and inverse-prevalence weights $\omega_a$.
-  \item \textbf{LOCO and external platform shift:} On the multi-cohort breast IDC track (ST-Net, HER2ST, and external 10x Visium), train and calibrate on source cohorts and evaluate on held-out external cohorts to audit realized risk and core efficiency when patient-level exchangeability breaks under scanner, staining, or platform shift.
+  \item \textbf{Leave-one-cohort-out (LOCO) and external platform shift:} On the multi-cohort breast IDC track (ST-Net, HER2ST, and external 10x Visium), train and calibrate on source cohorts and evaluate on held-out external cohorts to audit realized risk and core efficiency when patient-level exchangeability breaks under scanner, staining, or platform shift.
   \item \textbf{Cross-cohort explainability transfer:} Audit whether differential marker-gene concordance and CellViT morphological agreement remain faithful on the external 10x Visium breast IDC cohort without retraining.
 \end{enumerate}

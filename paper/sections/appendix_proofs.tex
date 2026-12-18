@@ -41,7 +41,7 @@ Whenever $Z_i < \epsilon$ (the H\&E-only \emph{abstention floor}), the adaptive 
 
 \subsection{Submodularity and Equal-Radius Packing Bound}
 
-For each patch $u$, $\mathbb{I}[\sum_{s\in S} H_{i,u,s} > 0]$ is monotone submodular; for each ensemble member $m$ and archetype $a$, $C^{(m)}_{i,a}(S) = 1 - \prod_{s \in S}(1 - c^{(m)}_{i,s,a})$ is a probabilistic coverage function and hence monotone submodular. Because $F_i(S) = \lambda F_i^{\mathrm{spatial}}(S) + (1-\lambda) F_i^{\mathrm{molecular}}(S)$ is a nonnegative linear combination of monotone submodular functions with $F_i(\varnothing) = 0$, $F_i$ is normalized, monotone, and submodular, ensuring exactness of CELF lazy greedy evaluation \cite{leskovec2007celf}.
+For each patch $u$, $\mathbb{I}[\sum_{s\in S} H_{i,u,s} > 0]$ is monotone submodular; for each ensemble member $m$ and archetype $a$, $C^{(m)}_{i,a}(S) = 1 - \prod_{s \in S}(1 - c^{(m)}_{i,s,a})$ is a probabilistic coverage function and hence monotone submodular. Because $F_i(S) = \lambda F_i^{\mathrm{spatial}}(S) + (1-\lambda) F_i^{\mathrm{molecular}}(S)$ is a nonnegative linear combination of monotone submodular functions with $F_i(\varnothing) = 0$, $F_i$ is normalized, monotone, and submodular, ensuring exactness of lazy greedy evaluation (CELF) \cite{leskovec2007celf}.
 
 Under equal-radius Euclidean separation $\|\mathbf{c}_s - \mathbf{c}_{s'}\|_2 \ge d + \delta_{\mathrm{margin}}$ in $\mathbb{R}^2$, any selected center $\mathbf{c}_s$ can conflict with at most $5$ mutually non-conflicting centers (by the law of cosines, two non-conflicting centers within radius $d + \delta_{\mathrm{margin}}$ of $\mathbf{c}_s$ must subtend an angle strictly greater than $\pi/3$, and $\lfloor 2\pi / (\pi/3) \rfloor$ strictly below $6$ is $5$). Consequently, spacing-feasible core subsets form a $5$-independence system, and constrained greedy achieves $F_i(S_{i,K_i}) \ge \frac{1}{6}\max_{S\text{ feasible}} F_i(S)$ \cite{fisher1978analysis}.
 
@@ -49,7 +49,7 @@ Under equal-radius Euclidean separation $\|\mathbf{c}_s - \mathbf{c}_{s'}\|_2 \g
 
 Let $E_i = \mathbb{I}[|\mathcal{A}_i^+| \ge A_{\min}]$ denote ST-defined patient eligibility, $R(\theta) = \mathbb{E}[L_i(S_i(\theta)) \mid E_i = 1]$ the target conditional risk, and $\widehat{L}_{\mathrm{cal}}(\theta) = \frac{1}{N_{\mathrm{cal}}}\sum_{i=1}^{N_{\mathrm{cal}}} L_i(S_i(\theta))$ the empirical missed-archetype loss across $N_{\mathrm{cal}}$ i.i.d.\ eligible calibration patients evaluated under the frozen policy.
 
-\paragraph{High-probability fixed-sequence RCPS.}
+\paragraph{High-probability fixed-sequence testing (RCPS).}
 For each threshold $\theta$ on the prespecified descending grid $\theta_0 = 1, \theta_1 = 1 - \Delta_\theta, \dots, \theta_J = 0$, we test the null hypothesis $H_\theta : R(\theta) > \alpha$ using the conservative one-sided Hoeffding--Bentkus $p$-value \cite{bates2021distribution}:
 \begin{equation}
   p(\theta) = \min\left\{
@@ -63,7 +63,7 @@ where $h_1(x, y) = x\log\frac{x}{y} + (1 - x)\log\frac{1 - x}{1 - y}$ is the bin
 \end{equation}
 and abstaining if $p(1) > \delta$. Under zero observed calibration loss ($\widehat{L}_{\mathrm{cal}}(\theta) = 0$), $p(\theta) = (1 - \alpha)^{N_{\mathrm{cal}}}$, yielding the necessary zero-loss sample-size floor $N_{\mathrm{cal}} \ge \lceil \log(\delta) / \log(1 - \alpha) \rceil$.
 
-\paragraph{Small-cohort marginal CRC.}
+\paragraph{Small-cohort marginal Conformal Risk Control (CRC).}
 When $N_{\mathrm{cal}}$ falls below the Hoeffding--Bentkus floor, bounded monotone marginal CRC \cite{angelopoulos2024conformal} locks
 \begin{equation}
   \widehat{\theta} = \min\left\{\theta \in \Theta : \frac{N_{\mathrm{cal}}}{N_{\mathrm{cal}} + 1}\,\widehat{L}_{\mathrm{cal}}(\theta) + \frac{1}{N_{\mathrm{cal}} + 1} \le \alpha\right\},

@@ -1,7 +1,7 @@
 \section{Methods}
 \label{sec:methods}
 
-Given a routine H\&E WSI from a given cancer type, our goal is to select as few physically extractable tissue cores as possible while certifying that the expected fraction of missed intratumoral molecular archetypes stays below a target risk level $\alpha$, and explaining both \emph{why} each core is chosen and \emph{which} genetic programs it represents (Figure~\ref{fig:method}).
+Given a routine H\&E whole-slide image (WSI) from a given cancer type, our goal is to select as few physically extractable tissue cores as possible while certifying that the expected fraction of missed intratumoral molecular archetypes stays below a target risk level $\alpha$, and explaining both \emph{why} each core is chosen and \emph{which} genetic programs it represents (Figure~\ref{fig:method}).
 
 The framework operates in two distinct phases: \textbf{offline preparation} (done once using paired H\&E--ST training and calibration cohorts to train the predictor and lock a single certified stopping threshold $\widehat{\theta}_\delta$) and \textbf{online deployment} (applied to each new patient using H\&E alone, halting as soon as predicted molecular capture reaches $\widehat{\theta}_\delta$ without requiring ST data or post-hoc re-selection). Full mathematical derivations and proofs are provided in Appendix~\ref{app:math_details}.
 
@@ -17,7 +17,7 @@ The framework operates in two distinct phases: \textbf{offline preparation} (don
 
 To mirror real biopsy extraction, we place circular candidate cores of radius $r$ (diameter $d = 2r$) on a fine regular grid across valid tissue (stride $< d$). Because this candidate pool intentionally overlaps, the selector can position each biopsy core precisely over localized tissue niches. Using H\&E images alone, we filter out candidates with insufficient tissue coverage or low predicted tumor purity, yielding the eligible candidate pool $\mathcal{S}_i$ for patient $i$. Physical non-overlap is then enforced strictly among the \emph{selected} cores: any two chosen cores must be separated by at least $d + \delta_{\mathrm{margin}}$, guaranteeing that no physical cores overlap and every ST spot belongs to at most one selected core.
 
-Within each candidate core, enclosed H\&E patches are encoded by a frozen pathology foundation model \cite{chen2024uni} and scored by an ensemble of $M$ independently trained categorical softmax classifiers (fitted separately per cancer type on training patients only). Each ensemble member predicts a probability distribution over $A$ reference \emph{molecular archetypes}---distinct intratumoral biological states discovered from training ST spots (such as proliferating tumor, hypoxia, stroma, or TLS)---while each patch is weighted by its expected tumor-spot count.
+Within each candidate core, enclosed H\&E patches are encoded by a frozen pathology foundation model \cite{chen2024uni} and scored by an ensemble of $M$ independently trained categorical softmax classifiers (fitted separately per cancer type on training patients only). Each ensemble member predicts a probability distribution over $A$ reference \emph{molecular archetypes}---distinct intratumoral biological states discovered from training ST spots (such as proliferating tumor, hypoxia, stroma, or tertiary lymphoid structures)---while each patch is weighted by its expected tumor-spot count.
 
 \subsection{Spatial--Molecular Objective and Greedy Selection}
 \label{sec:selection}
@@ -34,7 +34,7 @@ To balance broad tissue representation with molecular discovery, we maximize a w
 \end{equation}
 Here, $F_i^{\mathrm{spatial}}(S)$ measures the fraction of tumor-weighted tissue covered by at least one core in $S$ (counting each patch at most once), and $F_i^{\mathrm{molecular}}(S)$ fuses the ensemble-averaged noisy-OR capture probabilities, slide-level predicted presence $P^+_{i,a}$, and archetype importance weights $\omega_a$ into the predicted fraction of present archetypes captured by $S$.
 
-Because both terms satisfy diminishing returns (monotone submodularity), we optimize~\eqref{eq:combined_obj} with a constrained greedy algorithm accelerated by CELF lazy evaluation \cite{leskovec2007celf}. Starting from an empty set, each step selects the remaining feasible candidate core offering the largest marginal gain in $F_i(S)$ and immediately removes all overlapping candidates within distance $d + \delta_{\mathrm{margin}}$, up to a maximum budget $B_{\max}$. This builds a single ordered, nested sequence of non-overlapping core sets $S_{i,0} \subseteq S_{i,1} \subseteq \cdots \subseteq S_{i,K_i}$.
+Because both terms satisfy diminishing returns (monotone submodularity), we optimize~\eqref{eq:combined_obj} with a constrained greedy algorithm accelerated by lazy evaluation \cite{leskovec2007celf}. Starting from an empty set, each step selects the remaining feasible candidate core offering the largest marginal gain in $F_i(S)$ and immediately removes all overlapping candidates within distance $d + \delta_{\mathrm{margin}}$, up to a maximum budget $B_{\max}$. This builds a single ordered, nested sequence of non-overlapping core sets $S_{i,0} \subseteq S_{i,1} \subseteq \cdots \subseteq S_{i,K_i}$.
 
 \subsection{Patient-Adaptive Stopping Rule}
 \label{sec:stopping}
@@ -63,7 +63,7 @@ We test candidate thresholds on a descending grid from $\theta = 1$ down to $0$ 
   \Pr_{\mathcal{D}_{\mathrm{cal}}}\!\left[R(\widehat{\theta}_\delta) \le \alpha\right] \ge 1 - \delta.
   \label{eq:rcps}
 \end{equation}
-If even the maximum budget ($\theta = 1$) cannot be certified, the method explicitly \emph{abstains} rather than making an unsupported claim. For smaller single-study cohorts where $N_{\mathrm{cal}}$ falls below the finite-sample floor of Hoeffding--Bentkus testing, the same monotone loss supports marginal CRC \cite{angelopoulos2024conformal}, guaranteeing $\mathbb{E}[L_{\mathrm{test}}(\widehat{\theta})] \le \alpha$ under patient-level exchangeability. Once $\widehat{\theta}_\delta$ is locked offline, deployment on any new patient executes Stages~1--3 directly on H\&E and halts as soon as $\widehat{C}_i(S_{i,k}) \ge \widehat{\theta}_\delta$.
+If even the maximum budget ($\theta = 1$) cannot be certified, the method explicitly \emph{abstains} rather than making an unsupported claim. For smaller single-study cohorts where $N_{\mathrm{cal}}$ falls below the finite-sample floor of Hoeffding--Bentkus testing, the same monotone loss supports marginal Conformal Risk Control (CRC) \cite{angelopoulos2024conformal}, guaranteeing $\mathbb{E}[L_{\mathrm{test}}(\widehat{\theta})] \le \alpha$ under patient-level exchangeability. Once $\widehat{\theta}_\delta$ is locked offline, deployment on any new patient executes Stages~1--3 directly on H\&E and halts as soon as $\widehat{C}_i(S_{i,k}) \ge \widehat{\theta}_\delta$.
 
 \subsection{Dual Contrastive and Molecular Explainability}
 \label{sec:explainability}
