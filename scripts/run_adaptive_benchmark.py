@@ -86,6 +86,20 @@ def main() -> None:
             f"{_fmt(hb['calibrated_theta'], 2):>7} {_fmt(hb['realized_test_risk']):>7} {_fmt(hb['mean_cores_selected'], 2):>7}"
         )
 
+    if report.get("explainability_audit"):
+        print("\n=== STAGE 5: DUAL EXPLAINABILITY AUDIT (LOCKED TEST SET) ===")
+        ex_hdr = f"{'Method':<26} {'Swap_dL':>8} {'Gene_r':>8} {'DiffRec':>8} {'ST_Cos':>8} {'Stab_J':>8}"
+        print(ex_hdr)
+        print("-" * len(ex_hdr))
+        for m_name, ex in report["explainability_audit"].items():
+            print(
+                f"{m_name:<26} {ex['swap_loss_degradation_mean']:>8.3f} "
+                f"{ex['gene_signature_pearson_mean']:>8.3f} "
+                f"{ex['diff_marker_topk_recall_mean']:>8.3f} "
+                f"{ex['mean_offdiag_true_st_cosine']:>8.3f} "
+                f"{ex['ensemble_marker_jaccard_stability']:>8.3f}"
+            )
+
     print(f"\nReport saved to: {ROOT / args.output_dir / 'adaptive_benchmark_report.json'}")
 
 

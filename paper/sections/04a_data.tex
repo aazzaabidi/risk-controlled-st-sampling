@@ -4,29 +4,30 @@
 \subsection{Cohort Selection and Patient-Level Audit}
 \label{sec:cohorts}
 
-Evaluating risk-controlled spatial sampling requires co-registered H\&E whole-slide images (WSIs) and spatial transcriptomics (ST) profiles with verified patient identifiers. Because patient-level conformal risk control at target risk $\alpha$ requires $\alpha > 1/(N_{\mathrm{cal}} + 1)$, standard single-study spatial benchmarks with only 2--4 patients are too small for calibration. We therefore audited the HEST-1k repository (v1.3.0; 1{,}276 profiles, 379 human cancer slides) \cite{jaume2024hest} at the \emph{unique-patient} level, explicitly checking for missing identifiers and serial tissue sections.
+Evaluating risk-controlled spatial sampling requires co-registered H\&E whole-slide images (WSIs) and spatial transcriptomics (ST) profiles with verified patient identifiers. Because patient-level calibration requires sufficient independent eligible patients---at least $N_{\mathrm{cal}} \ge \lceil \log(\delta)/\log(1-\alpha) \rceil$ under Hoeffding--Bentkus zero-loss testing and $N_{\mathrm{cal}} > \alpha^{-1} - 1$ under marginal conformal risk control---standard single-study spatial benchmarks containing only 2--4 patients are insufficient. We therefore audited the HEST-1k repository (v1.3.0; 1{,}276 profiles, 379 human cancer slides) \cite{jaume2024hest} at the \emph{unique-patient} level, explicitly checking for missing identifiers and serial tissue sections.
 
-From this audit, we curate two complementary human solid-tumor tracks (Table~\ref{tab:cohorts}):
+From this audit, we curate two complementary human solid-tumor tracks spanning internal development/calibration and external validation (Table~\ref{tab:cohorts}):
 \begin{itemize}
-  \item \textbf{Track 1 --- Kidney ccRCC (10x Visium):} 24 slides from 24 confirmed unique patients \cite{meylan2022tertiary} at $100\,\mu\text{m}$ spot pitch (median 3{,}206 spots/slide). This cohort provides high-density Visium geometry and features tertiary lymphoid structures (TLS), a clinically important minority spatial state for evaluating rarity awareness.
-  \item \textbf{Track 2 --- Breast IDC (Multi-Cohort):} 104 whole-transcriptome ST slides spanning 31 unique patients across two independent cohorts---ST-Net (23 patients) \cite{he2020integrating} and HER2ST (8 patients) \cite{andersson2021spatial} at $200\,\mu\text{m}$ pitch---plus 6 external 10x Visium IDC slides merged into 5 unique patients after deduplicating serial sections. This multi-cohort track enables leave-one-cohort-out (LOCO) evaluation under staining, acquisition, and platform shift.
+  \item \textbf{Track 1 --- Kidney ccRCC (10x Visium):} 24 slides from 24 confirmed unique patients \cite{meylan2022tertiary} at $100\,\mu\text{m}$ spot pitch (median 3{,}206 spots/slide). This cohort provides high-density Visium geometry and features tertiary lymphoid structures (TLS), a well-characterized localized immune microenvironment ideal for evaluating minority-archetype capture and biological explainability.
+  \item \textbf{Track 2 --- Breast IDC (Multi-Cohort and External Validation):} 104 whole-transcriptome ST slides spanning 31 unique patients across two independent cohorts---ST-Net (23 patients) \cite{he2020integrating} and HER2ST (8 patients) \cite{andersson2021spatial} at $200\,\mu\text{m}$ pitch---plus 6 external 10x Visium IDC slides merged into 5 unique patients after deduplicating serial tissue sections from the same block. This track enables leave-one-cohort-out (LOCO) and cross-platform external validation under staining, scanner, and platform shift.
 \end{itemize}
+In addition to paired H\&E and ST expression, HEST-1k provides aligned nuclear segmentations (CellViT), which we use exclusively to audit morphological--genetic concordance in our explainability analysis.
 
-\begin{table}[t]
+\begin{table}[H]
 \centering
-\caption{Audited human cancer ST cohorts from HEST-1k (v1.3.0). Serial sections from the same tissue block are merged under one canonical patient identifier prior to splitting.}
+\caption{Audited human cancer ST cohorts from HEST-1k (v1.3.0) used for training, calibration, internal testing, and external validation. Serial sections from the same tissue block are merged under one canonical patient identifier prior to splitting.}
 \label{tab:cohorts}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{llcccc}
+\begin{tabular}{lllcccc}
 \toprule
-\textbf{Cohort} & \textbf{Cancer / Platform} & \textbf{Slides} & \textbf{Patients} & \textbf{Pitch ($\mu$m)} & \textbf{Med.\ Spots} \\
+\textbf{Cohort} & \textbf{Cancer / Platform} & \textbf{Role} & \textbf{Slides} & \textbf{Patients} & \textbf{Pitch ($\mu$m)} & \textbf{Med.\ Spots} \\
 \midrule
-Meylan et al.\ \cite{meylan2022tertiary} & Kidney ccRCC / Visium & 24 & 24 & 100 & 3{,}206 \\
-ST-Net \cite{he2020integrating} & Breast IDC / Legacy ST & 68 & 23 & 200 & 454 \\
-HER2ST \cite{andersson2021spatial} & Breast IDC / Legacy ST & 36 & 8 & 200 & 325 \\
-External IDC \cite{jaume2024hest} & Breast IDC / Visium & 6 & 5 & 100 & 3{,}914 \\
+Meylan et al.\ \cite{meylan2022tertiary} & Kidney ccRCC / Visium & Train / Cal / Test & 24 & 24 & 100 & 3{,}206 \\
+ST-Net \cite{he2020integrating} & Breast IDC / Legacy ST & Train / Cal / LOCO & 68 & 23 & 200 & 454 \\
+HER2ST \cite{andersson2021spatial} & Breast IDC / Legacy ST & Train / Cal / LOCO & 36 & 8 & 200 & 325 \\
+External IDC \cite{jaume2024hest} & Breast IDC / Visium & External Validation & 6 & 5 & 100 & 3{,}914 \\
 \bottomrule
 \end{tabular}%
 }
@@ -35,9 +36,11 @@ External IDC \cite{jaume2024hest} & Breast IDC / Visium & 6 & 5 & 100 & 3{,}914 
 \subsection{Preprocessing and Quality Control}
 \label{sec:preprocessing}
 
-All preprocessing parameters are fitted on training patients only and applied identically to calibration and test slides. Raw ST spot counts undergo standard quality-control filtering, library-size normalization, $\log(1 + x)$ transformation, and per-gene standardization using training-set statistics over a panel of $G$ spatially informative genes. H\&E patch centers and ST spot coordinates are aligned in a shared micrometer frame using HEST-1k pixel-size metadata. During retrospective benchmarking, candidate disc centers are restricted to the ST capture region so every selected disc can be scored against ground-truth expression, provided it contains at least $m_{\mathrm{disc}}$ QC-passing spots (default $m_{\mathrm{disc}} = 10$ at disc radius $R = 500\,\mu\text{m}$ and separation $d_{\min} = 1{,}000\,\mu\text{m}$).
+All preprocessing statistics are fitted on training patients only and applied identically to calibration, test, and external validation slides. Raw ST spot counts undergo standard quality-control filtering, library-size normalization, $\log(1 + x)$ transformation, and per-gene standardization using training-set mean and variance over a panel of $G$ spatially informative genes. H\&E patch centers and ST spot coordinates are mapped into a shared micrometer frame using HEST-1k pixel-size metadata.
+
+Candidate cores have radius $r = 0.5\,\text{mm}$ ($d = 1.0\,\text{mm}$) with non-overlapping separation $d + \delta_{\mathrm{margin}}$, and ST spots are assigned to a core iff their spatial centers fall within radius $r$. During retrospective benchmarking, candidate centers are restricted to the profiled ST capture region so every selected core can be scored against molecular ground truth. Ground-truth archetype presence $\mathcal{A}_i^+$ requires at least $\tau_{\mathrm{pres}} = \max(5, \lceil 0.01\,N_{\mathrm{QC}} \rceil)$ QC spots per slide, filtering single-spot noise on dense Visium slides while retaining localized states on sparser legacy ST slides.
 
 \subsection{Patient-Disjoint Splits and Cross-Cohort Protocol}
 \label{sec:splits}
 
-Throughout the study, the \emph{patient}---never the spot, patch, or slide---is treated as the independent statistical unit. Patients are partitioned into strictly disjoint training, calibration ($N_{\mathrm{cal}}$), and locked test sets. All H\&E-to-ST predictors, reference archetypes, uncertainty scales, rarity floors, and hyperparameters are fitted on training patients via patient-level cross-validation and frozen before calibration. Calibration patients are evaluated once to select the budget $\widehat{B}$ (or abstention $\bot$), and locked test patients are evaluated once without modifying the policy. On Track~2, we additionally run LOCO validation across cohorts to quantify performance and CRC behavior under real cross-cohort distribution shift.
+Throughout the study, the \emph{patient}---never the spot, patch, or slide---is treated as the independent statistical unit. Patients are partitioned into strictly disjoint training, calibration ($N_{\mathrm{cal}}$), and locked test sets. All molecular archetypes, $M$-member softmax ensembles, out-of-fold presence calibrators ($P^+_{i,a}$), and hyperparameters are fitted exclusively on training patients via patient-level cross-validation and frozen before calibration. Eligible calibration patients ($E_i = \mathbb{I}[|\mathcal{A}_i^+| \ge A_{\min}] = 1$) are evaluated once to certify the adaptive stopping threshold $\widehat{\theta}_\delta$ (or abstain), and locked test patients are evaluated once without modifying the policy. On Track~2, we additionally perform LOCO and external Visium validation to evaluate realized risk, core efficiency, and calibration stability under cross-cohort and cross-platform distribution shift.

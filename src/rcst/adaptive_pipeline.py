@@ -13,6 +13,7 @@ from .archetype_ensemble import (
     PresenceCalibrator,
     estimate_patch_spot_density_nu,
 )
+from .explainability import audit_cohort_explainability_against_st
 from .noisy_or import (
     AdaptiveCoreConfig,
     AdaptiveSelectionTrace,
@@ -253,7 +254,9 @@ def run_adaptive_benchmark(
 
     theta_grid = cfg.theta_grid_descending()
 
-    def build_traces_for_cohort(cohort: Sequence[PatientData]) -> dict[str, list[AdaptiveSelectionTrace]]:
+    def build_traces_for_cohort(
+        cohort: Sequence[PatientData],
+    ) -> tuple[dict[str, list[AdaptiveSelectionTrace]], list[tuple[Any, CoreGeometryAndTruth, np.ndarray, np.ndarray, np.ndarray]]]:
         methods = [
             "1_random_feasible",
             "2_top_purity",
@@ -265,6 +268,7 @@ def run_adaptive_benchmark(
             "8_st_oracle",
         ]
         by_method: dict[str, list[AdaptiveSelectionTrace]] = {m: [] for m in methods}
+        patient_cache: list[tuple[Any, CoreGeometryAndTruth, np.ndarray, np.ndarray, np.ndarray]] = []
 
         cfg_spat_only = AdaptiveCoreConfig(**{**asdict(cfg), "lambda_spatial": 1.0})
         cfg_mol_only = AdaptiveCoreConfig(**{**asdict(cfg), "lambda_spatial": 0.0})
@@ -276,6 +280,7 @@ def run_adaptive_benchmark(
             mem_probs = artifacts.ensemble.predict_member_probs(s.patch_embeddings)
             core_cap = compute_core_capture_probs_noisy_or(mem_probs, geom.w_u, geom.patch_in_core)
             pres_probs = artifacts.presence_calibrator.predict_presence_probs(mem_probs, geom.w_u)
+            patient_cache.append((s, geom, mem_probs, core_cap, pres_probs))
 
             # Baselines wrapped under identical adaptive stopping rule
             rand_sel = _select_random_spacing_feasible(geom, cfg.b_max, seed=seed + 17 * idx)
@@ -309,10 +314,10 @@ def run_adaptive_benchmark(
                 run_ordered_baseline_trace(geom, oracle_sel, core_cap, pres_probs, artifacts.archetype_weights, cfg, "st_oracle")
             )
 
-        return by_method
+        return by_method, patient_cache
 
-    cal_traces = build_traces_for_cohort(split.cal_patients)
-    test_traces = build_traces_for_cohort(split.test_patients)
+    cal_traces, _ = build_traces_for_cohort(split.cal_patients)
+    test_traces, test_cache = build_traces_for_cohort(split.test_patients)
 
     results_by_method: dict[str, Any] = {}
     for m_name in cal_traces:
@@ -356,12 +361,49 @@ def run_adaptive_benchmark(
             },
         }
 
+    # Stage 5: Quantitative Dual Explainability Audit on locked test patients
+    explainability_audit: dict[str, Any] = {}
+    if test_cache:
+        slides_t = [item[0] for item in test_cache]
+        geoms_t = [item[1] for item in test_cache]
+        mem_probs_t = [item[2] for item in test_cache]
+        core_caps_t = [item[3] for item in test_cache]
+        pres_probs_t = [item[4] for item in test_cache]
+
+        for audit_method in ("7_combined_adaptive", "4_morphology_diversity"):
+            res_m = results_by_method[audit_method]
+            theta_star = res_m["adaptive_hoeffding_bentkus_rcps"]["calibrated_theta"]
+            if theta_star is None:
+                theta_star = res_m["adaptive_marginal_crc"]["calibrated_theta"]
+            if theta_star is None:
+                theta_star = 1.0
+            sel_per_pt = [
+                tr.selected_cores[: tr.stopping_k(float(theta_star))]
+                for tr in test_traces[audit_method]
+            ]
+            audit_metrics = audit_cohort_explainability_against_st(
+                slides=slides_t,
+                geoms=geoms_t,
+                selected_cores_per_patient=sel_per_pt,
+                member_probs_per_patient=mem_probs_t,
+                core_capture_probs_per_patient=core_caps_t,
+                presence_probs_per_patient=pres_probs_t,
+                archetype_weights=artifacts.archetype_weights,
+                archetype_model=artifacts.archetype_model,
+                cfg=cfg,
+            )
+            explainability_audit[audit_method] = {
+                "audit_theta_used": float(theta_star),
+                **asdict(audit_metrics),
+            }
+
     report: dict[str, Any] = {
         "config": asdict(cfg),
         "split_summary": split.summary,
         "oof_training_summary": oof_summary,
         "rcps_min_n_cal_zero_loss": min_n_cal_hoeffding_bentkus(cfg.alpha, cfg.delta),
         "results_by_method": results_by_method,
+        "explainability_audit": explainability_audit,
     }
 
     if output_dir is not None:

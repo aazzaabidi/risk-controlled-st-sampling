@@ -1,45 +1,81 @@
-\section{Theoretical Proofs and Exact ILP Formulation}
-\label{app:proofs}
+\section{Mathematical Details and Exact Calibration Formulas}
+\label{app:math_details}
 
-\subsection{Submodularity, Lazy-Greedy Equivalence, and 5-System Packing Bound}
+This appendix provides the exact algebraic definitions, calibration bounds, and optimization proofs omitted from the main text (Section~\ref{sec:methods}) for readability.
 
-\begin{proposition}[Monotonicity, Submodularity, and Exact Lazy Equivalence]
-\label{prop:submodular}
-For fixed weights $w_u \ge 0$ and similarities $a(u, s) \ge 0$, the facility-location objective $F(S) = \sum_u w_u \max_{s \in S} a(u, s)$ (with $F(\varnothing) = 0$) is normalized, monotone non-decreasing, and submodular. Consequently, lazy evaluation (CELF) \cite{leskovec2007celf} with deterministic tie-breaking returns the exact same nested sets $(S_1, \dots, S_{B_{\mathrm{greedy}}})$ as ordinary constrained greedy (Algorithm~\ref{alg:greedy}).
-\end{proposition}
-\begin{proof}
-For each fixed $u$, $f_u(S) = \max_{s \in S} a(u, s)$ is normalized and monotone since $a(u, s) \ge 0$. For any $A \subseteq B \subseteq C_i$ and $s \notin B$, letting $m_A = \max_{j \in A} a(u, j) \le \max_{j \in B} a(u, j) = m_B$, we have $f_u(A \cup \{s\}) - f_u(A) = \max(0, a(u, s) - m_A) \ge \max(0, a(u, s) - m_B) = f_u(B \cup \{s\}) - f_u(B)$. As a nonnegative sum of submodular functions, $F$ is normalized, monotone, and submodular. By diminishing returns, cached marginal gains in the CELF priority queue upper-bound current gains, so the top verified feasible candidate matches ordinary greedy identically.
-\end{proof}
+\subsection{Geometry, Patch Weights, and Presence Calibration}
 
-\begin{proposition}[Equal-Radius Unit-Disk 5-System Approximation Bound]
-\label{prop:five_system}
-Let $\mathcal{I} = \{S \subseteq C_i : |S| \le B \text{ and } \|c_a - c_b\|_2 \ge d_{\min}\;\forall\, a \ne b \in S\}$ be the collection of feasible equal-radius separated disc subsets in $\mathbb{R}^2$. Then $(C_i, \mathcal{I})$ is a $5$-independence system, and the constrained greedy output satisfies $F(S_{B_{\mathrm{greedy}}}) \ge \frac{1}{6}\, F(S^*)$, where $S^* \in \arg\max_{S \in \mathcal{I}} F(S)$.
-\end{proposition}
-\begin{proof}
-First, suppose $c_1, \dots, c_m \in C_i$ all conflict with a center $c$ ($\|c_a - c\|_2 < d_{\min}$) while being mutually feasible ($\|c_a - c_b\|_2 \ge d_{\min}$ for $a \ne b$). Let $r_a = \|c_a - c\|_2 < d_{\min}$, $r_b = \|c_b - c\|_2 < d_{\min}$, and $\theta_{ab} = \angle(c_a - c, c_b - c)$. If $\theta_{ab} \le \pi/3$, then $\cos\theta_{ab} \ge \frac{1}{2}$ and the law of cosines gives
-\[
-  \|c_a - c_b\|_2^2 = r_a^2 + r_b^2 - 2 r_a r_b \cos\theta_{ab} \le \max(r_a, r_b)^2 < d_{\min}^2,
-\]
-a contradiction. Thus $\theta_{ab} > \pi/3$ for all distinct pairs, implying $m \cdot (\pi/3) < 2\pi$ and hence $m \le 5$ (the conflict graph is $5$-claw-free).
+Candidate core centers $\{\mathbf{c}_s\}$ lie on a regular grid over valid tissue with stride $\Delta < d = 2r$ (forming an intentionally overlapping candidate pool $\mathcal{S}_i$ after H\&E coverage and tumor-purity filtering). Any two \emph{selected} cores must satisfy the physical separation constraint
+\begin{equation}
+  \|\mathbf{c}_s - \mathbf{c}_{s'}\|_2 \ge d + \delta_{\mathrm{margin}}, \qquad s \neq s', \quad \delta_{\mathrm{margin}} \ge 0.
+\end{equation}
+A QC ST spot (or H\&E patch) with center $\mathbf{x}_u$ is assigned to core $s$ iff $\|\mathbf{x}_u - \mathbf{c}_s\|_2 \le r$ without fractional counting, defining the membership indicator $H_{i,u,s} = \mathbb{I}[\|\mathbf{x}_u - \mathbf{c}_s\|_2 \le r]$ and the ground-truth spot counts $N_{i,s,a}$ for each archetype $a \in \{1, \dots, A\}$.
 
-Next, fix any subset $A \subseteq C_i$ and two maximal independent sets $J_1, J_2 \subseteq A$ of $\mathcal{I}$ with $|J_1| \le |J_2|$. If $|J_1| = B$, then $|J_2| \le B = |J_1| \le 5|J_1|$. Otherwise $|J_1| < B$, so every $x \in J_2 \setminus J_1$ is prevented from joining $J_1$ by a conflict edge to some $y \in J_1 \setminus J_2$. Since $J_2$ is an independent set, each $y \in J_1 \setminus J_2$ conflicts with at most $5$ elements of $J_2 \setminus J_1$, giving $|J_2| = |J_1 \cap J_2| + |J_2 \setminus J_1| \le |J_1 \cap J_2| + 5|J_1 \setminus J_2| \le 5|J_1|$. Therefore $(C_i, \mathcal{I})$ is a $5$-system, and \cite{fisher1978analysis} yields $F(S_{B_{\mathrm{greedy}}}) \ge \frac{1}{5+1}F(S^*) = \frac{1}{6}F(S^*)$.
-\end{proof}
+Because each ensemble member $m \in \{1, \dots, M\}$ outputs categorical softmax probabilities $p^{(m)}_{u,a} \in [0, 1]$ summing to one across $a$, patch spatial importance is weighted by expected tumor-spot count $w_u = \nu_u t_u$ (where $\nu_u$ is expected spot count per patch and $t_u \in [0, 1]$ is predicted tumor fraction), normalized as $\widetilde{w}_u = w_u / W_i$ when $W_i = \sum_{u \in \mathcal{U}_i} w_u > 0$ (else $0$). Slide-level archetype presence probabilities $P^+_{i,a} \in [0, 1]$ are obtained from H\&E alone via an out-of-fold logistic calibrator fitted on training patients:
+\begin{equation}
+  P^+_{i,a} = \frac{1}{M}\sum_{m=1}^{M} \sigma\!\left(\eta_{a,0} + \eta_{a,1}\log\!\left(1 + \sum_{u \in \mathcal{U}_i} w_u\,p^{(m)}_{u,a}\right)\right),
+\end{equation}
+where $\sigma(\cdot)$ is the logistic sigmoid and $(\eta_{a,0}, \eta_{a,1})$ are fitted against ground-truth presence $\mathbb{I}[a \in \mathcal{A}_i^+]$ on training slides only.
 
-\subsection{Exact Binary ILP Verification Formulation}
+\subsection{Spatial Coverage and Ensemble Noisy-OR Molecular Capture}
 
-On tractable instances, greedy optimality gaps are audited against the exact mixed-integer linear program with binary disc indicators $x_s \in \{0, 1\}$ and fractional assignments $y_{us} \in [0, 1]$:
-\begin{align}
-  \max_{x, y} \quad & \sum_{u, s} w_u a(u, s)\, y_{us} \\
-  \text{s.t.} \quad & \sum_{s \in C_i} y_{us} \le 1 \;\;\forall u, \qquad
-                      y_{us} \le x_s \;\;\forall u, s, \qquad
-                      \sum_{s \in C_i} x_s \le B, \nonumber \\
-                    & x_a + x_b \le 1 \;\;\forall (a, b) \text{ with } \|c_a - c_b\|_2 < d_{\min}, \qquad
-                      x_s \in \{0, 1\},\;\; 0 \le y_{us} \le 1. \nonumber
-\end{align}
+Using normalized tumor-spot weights $\widetilde{w}_u$, the spatial coverage objective counts each covered patch at most once:
+\begin{equation}
+  F_i^{\mathrm{spatial}}(S) = \sum_{u \in \mathcal{U}_i} \widetilde{w}_u\,\mathbb{I}\!\left[\sum_{s \in S} H_{i,u,s} > 0\right] \in [0, 1].
+\end{equation}
+For candidate core $s$ with enclosed patches $\mathcal{U}_{i,s} = \{u : H_{i,u,s} = 1\}$, member $m$'s core-level capture probability $c^{(m)}_{i,s,a}$ and the ensemble-averaged set-level noisy-OR capture probability $\overline{C}_{i,a}(S)$ are defined as
+\begin{equation}
+  c^{(m)}_{i,s,a} = 1 - \prod_{u \in \mathcal{U}_{i,s}} \left(1 - p^{(m)}_{u,a}\right)^{w_u},
+  \qquad
+  \overline{C}_{i,a}(S) = \frac{1}{M}\sum_{m=1}^{M}\left[1 - \prod_{s \in S}\left(1 - c^{(m)}_{i,s,a}\right)\right].
+\end{equation}
+Fusing $\overline{C}_{i,a}(S)$ with predicted presence $P^+_{i,a}$ and prespecified archetype weights $\omega_a > 0$ (defining $Z_i = \sum_{a=1}^{A} \omega_a P^+_{i,a}$) yields the molecular capture objective and adaptive stopping gauge:
+\begin{equation}
+  F_i^{\mathrm{molecular}}(S) = \widehat{C}_i(S) =
+  \begin{cases}
+    \displaystyle\frac{1}{Z_i}\sum_{a=1}^{A} \omega_a P^+_{i,a}\,\overline{C}_{i,a}(S), & Z_i \ge \epsilon,\\[6pt]
+    0, & Z_i < \epsilon.
+  \end{cases}
+\end{equation}
+Whenever $Z_i < \epsilon$ (the H\&E-only \emph{abstention floor}), the adaptive stopping policy defaults to the full feasible sequence $S_i(\theta) = S_{i,K_i}$ for all $\theta \in \Theta$. Physical separation prevents geometric overlap but does not assume biological independence; noisy-OR serves as a tractable monotone submodular surrogate whose realized risk is audited end-to-end against ST ground truth during calibration.
 
-\subsection{Patient-Level Conformal Risk Control Theorem}
+\subsection{Submodularity and Equal-Radius Packing Bound}
 
-\begin{theorem}[Finite-Sample Marginal Risk Control {\cite[Theorem~1]{angelopoulos2024conformal}}]
-\label{thm:crc}
-Assume the $N_{\mathrm{cal}}$ calibration patients and a future test patient are exchangeable draws from the target patient distribution, and the selection policy $\pi$ is frozen independently of calibration and test patients. Order $\mathcal{B}^+ = \{1, \dots, B_{\max}, \bot\}$ as $1 < 2 < \dots < B_{\max} < \bot$ with $L_i(\bot) = 0$. Because $L_i(B) \in [0, 1]$ is non-increasing along $\mathcal{B}^+$, the budget $\widehat{B}$ returned by~\eqref{eq:crc_simple} satisfies $\mathbb{E}[L_{\mathrm{test}}(\widehat{B})] \le \alpha$.
-\end{theorem}
+For each patch $u$, $\mathbb{I}[\sum_{s\in S} H_{i,u,s} > 0]$ is monotone submodular; for each ensemble member $m$ and archetype $a$, $C^{(m)}_{i,a}(S) = 1 - \prod_{s \in S}(1 - c^{(m)}_{i,s,a})$ is a probabilistic coverage function and hence monotone submodular. Because $F_i(S) = \lambda F_i^{\mathrm{spatial}}(S) + (1-\lambda) F_i^{\mathrm{molecular}}(S)$ is a nonnegative linear combination of monotone submodular functions with $F_i(\varnothing) = 0$, $F_i$ is normalized, monotone, and submodular, ensuring exactness of lazy greedy evaluation (CELF) \cite{leskovec2007celf}.
+
+Under equal-radius Euclidean separation $\|\mathbf{c}_s - \mathbf{c}_{s'}\|_2 \ge d + \delta_{\mathrm{margin}}$ in $\mathbb{R}^2$, any selected center $\mathbf{c}_s$ can conflict with at most $5$ mutually non-conflicting centers (by the law of cosines, two non-conflicting centers within radius $d + \delta_{\mathrm{margin}}$ of $\mathbf{c}_s$ must subtend an angle strictly greater than $\pi/3$, and $\lfloor 2\pi / (\pi/3) \rfloor$ strictly below $6$ is $5$). Consequently, spacing-feasible core subsets form a $5$-independence system, and constrained greedy achieves $F_i(S_{i,K_i}) \ge \frac{1}{6}\max_{S\text{ feasible}} F_i(S)$ \cite{fisher1978analysis}.
+
+\subsection{Offline Calibration: Hoeffding--Bentkus RCPS and Marginal CRC}
+
+Let $E_i = \mathbb{I}[|\mathcal{A}_i^+| \ge A_{\min}]$ denote ST-defined patient eligibility, $R(\theta) = \mathbb{E}[L_i(S_i(\theta)) \mid E_i = 1]$ the target conditional risk, and $\widehat{L}_{\mathrm{cal}}(\theta) = \frac{1}{N_{\mathrm{cal}}}\sum_{i=1}^{N_{\mathrm{cal}}} L_i(S_i(\theta))$ the empirical missed-archetype loss across $N_{\mathrm{cal}}$ i.i.d.\ eligible calibration patients evaluated under the frozen policy.
+
+\paragraph{High-probability fixed-sequence testing (RCPS).}
+For each threshold $\theta$ on the prespecified descending grid $\theta_0 = 1, \theta_1 = 1 - \Delta_\theta, \dots, \theta_J = 0$, we test the null hypothesis $H_\theta : R(\theta) > \alpha$ using the conservative one-sided Hoeffding--Bentkus $p$-value \cite{bates2021distribution}:
+\begin{equation}
+  p(\theta) = \min\left\{
+    \exp\!\left[-N_{\mathrm{cal}}\,h_1\!\left(\widehat{L}_{\mathrm{cal}}(\theta)\wedge\alpha,\,\alpha\right)\right],\;
+    e\,\Pr\!\left[\operatorname{Bin}(N_{\mathrm{cal}}, \alpha) \le \left\lceil N_{\mathrm{cal}}\widehat{L}_{\mathrm{cal}}(\theta)\right\rceil\right]
+  \right\},
+\end{equation}
+where $h_1(x, y) = x\log\frac{x}{y} + (1 - x)\log\frac{1 - x}{1 - y}$ is the binary relative entropy (with $0\log 0 = 0$). Testing proceeds downward from $\theta = 1$ and stops at the first threshold failing $p(\theta) \le \delta$, locking
+\begin{equation}
+  \widehat{\theta}_\delta = \min\left\{\theta \in \Theta : p(\theta') \le \delta \;\;\forall\,\theta' \in \Theta \text{ with } \theta' \ge \theta\right\},
+\end{equation}
+and abstaining if $p(1) > \delta$. Under zero observed calibration loss ($\widehat{L}_{\mathrm{cal}}(\theta) = 0$), $p(\theta) = (1 - \alpha)^{N_{\mathrm{cal}}}$, yielding the necessary zero-loss sample-size floor $N_{\mathrm{cal}} \ge \lceil \log(\delta) / \log(1 - \alpha) \rceil$.
+
+\paragraph{Small-cohort marginal Conformal Risk Control (CRC).}
+When $N_{\mathrm{cal}}$ falls below the Hoeffding--Bentkus floor, bounded monotone marginal CRC \cite{angelopoulos2024conformal} locks
+\begin{equation}
+  \widehat{\theta} = \min\left\{\theta \in \Theta : \frac{N_{\mathrm{cal}}}{N_{\mathrm{cal}} + 1}\,\widehat{L}_{\mathrm{cal}}(\theta) + \frac{1}{N_{\mathrm{cal}} + 1} \le \alpha\right\},
+\end{equation}
+guaranteeing $\mathbb{E}[L_{\mathrm{test}}(S_{\mathrm{test}}(\widehat{\theta})) \mid E_{\mathrm{test}} = 1] \le \alpha$ under patient-level exchangeability (requiring $N_{\mathrm{cal}} > \alpha^{-1} - 1$), or abstaining if no $\theta \in \Theta$ satisfies the inequality.
+
+\subsection{Dual Explainability Formulation}
+
+For each selected core $x \in S_i(\widehat{\theta}_\delta)$ chosen at greedy step $k$, normalized patch-level spatial attention weights are given by $\alpha_{x \to u} = \widetilde{w}_u H_{i,u,x} / \sum_{v \in \mathcal{U}_i} \widetilde{w}_v H_{i,v,x}$. For any spatially adjacent rejected candidate $z \in \mathcal{N}(x)$ (within distance $2d$), the exact contrastive gain advantage $\Delta_i(x \mid S_{i,k-1}) - \Delta_i(z \mid S_{i,k-1})$ decomposes additively into spatial coverage gain $\lambda[\Delta F_i^{\mathrm{spatial}}(x) - \Delta F_i^{\mathrm{spatial}}(z)]$ and molecular capture gain $(1-\lambda)[\Delta F_i^{\mathrm{molecular}}(x) - \Delta F_i^{\mathrm{molecular}}(z)]$, paired with per-archetype ensemble disagreement $\mathrm{Var}_m(c^{(m)}_{i,x,a})$.
+
+Finally, letting $\bar{p}_{x,a}$ be the ensemble-averaged tumor-weighted archetype distribution inside core $x$ and $\boldsymbol{\mu}_a \in \mathbb{R}^G$ the training-set ST expression centroid of archetype $a$, the H\&E-projected gene signature of core $x$ is
+\begin{equation}
+  \hat{\mathbf{g}}_x = \sum_{a=1}^{A} \bar{p}_{x,a}\,\boldsymbol{\mu}_a \in \mathbb{R}^G,
+\end{equation}
+yielding differential marker signatures $\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$, pathway enrichment scores, and pairwise inter-core genetic complementarity $\cos(\hat{\mathbf{g}}_x, \hat{\mathbf{g}}_{x'})$ across $x, x' \in S_i(\widehat{\theta}_\delta)$.

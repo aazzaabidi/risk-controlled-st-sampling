@@ -3,6 +3,16 @@
 from .adaptive_pipeline import run_adaptive_benchmark
 from .archetype_ensemble import ArchetypeClassifierEnsemble, PresenceCalibrator
 from .config import ProtocolConfig
+from .explainability import (
+    ContrastiveNeighborExplanation,
+    CoreExplanation,
+    ExplainabilityAuditMetrics,
+    PatientExplainabilityReport,
+    audit_cohort_explainability_against_st,
+    build_patient_explainability_report,
+    compute_core_archetype_and_gene_profiles,
+    compute_core_patch_attention,
+)
 from .noisy_or import (
     AdaptiveCoreConfig,
     AdaptiveSelectionTrace,
@@ -47,4 +57,12 @@ __all__ = [
     "calibrate_rcps_hoeffding_bentkus",
     "calibrate_crc_marginal_adaptive",
     "run_adaptive_benchmark",
+    "ContrastiveNeighborExplanation",
+    "CoreExplanation",
+    "PatientExplainabilityReport",
+    "ExplainabilityAuditMetrics",
+    "compute_core_patch_attention",
+    "compute_core_archetype_and_gene_profiles",
+    "build_patient_explainability_report",
+    "audit_cohort_explainability_against_st",
 ]

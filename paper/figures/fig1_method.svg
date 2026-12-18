@@ -1,31 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="680" viewBox="0 0 1600 680">
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="868" viewBox="0 0 1600 868">
   <defs>
     <style>
       text {
         font-family: "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif;
       }
-      .panel-title { font-size: 17.5px; font-weight: 700; fill: #0F172A; }
-      .card-title { font-size: 13px; font-weight: 700; fill: #1E293B; }
-      .label { font-size: 11.8px; font-weight: 500; fill: #334155; }
-      .label-bold { font-size: 11.8px; font-weight: 700; fill: #1E293B; }
-      .small { font-size: 10.6px; font-weight: 500; fill: #475569; }
+      .panel-title { font-size: 17.2px; font-weight: 700; fill: #0F172A; }
+      .card-title { font-size: 12.8px; font-weight: 700; fill: #1E293B; }
+      .label { font-size: 11.6px; font-weight: 500; fill: #334155; }
+      .label-bold { font-size: 11.6px; font-weight: 700; fill: #1E293B; }
+      .small { font-size: 10.4px; font-weight: 500; fill: #475569; }
     </style>
     <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#475569"/>
     </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#0F766E"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#D97706"/>
+    </marker>
     <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrow-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#7C3AED"/>
     </marker>
     <filter id="shadow" x="-4%" y="-4%" width="108%" height="108%">
       <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.06"/>
     </filter>
   </defs>
 
-  <rect x="0" y="0" width="1600" height="680" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="1600" height="868" fill="#FFFFFF"/>
 
   <!-- ================= PANEL 1: Candidate Cores & Softmax Ensemble ================= -->
   <g filter="url(#shadow)">
-    <rect x="18" y="18" width="364" height="644" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect x="18" y="18" width="364" height="642" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
     <path d="M 32 18 H 368 Q 382 18 382 32 V 36 H 18 V 32 Q 18 18 32 18 Z" fill="#3B5B8A"/>
   </g>
   <text x="200" y="64" text-anchor="middle" class="panel-title">1. Candidate Cores &amp; Ensemble</text>
@@ -181,7 +190,7 @@
   <line x1="186" y1="140" x2="186" y2="164" stroke="#1E293B" stroke-width="1.2"/>
   <line x1="234" y1="140" x2="234" y2="164" stroke="#1E293B" stroke-width="1.2"/>
   <line x1="189" y1="143" x2="231" y2="143" stroke="#1E293B" stroke-width="1.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
-  <rect x="160" y="114" width="102" height="21" rx="4" fill="#FFFFFF" fill-opacity="0.94" stroke="#CBD5E1" stroke-width="1"/>
+  <rect x="158" y="114" width="106" height="21" rx="4" fill="#FFFFFF" fill-opacity="0.94" stroke="#CBD5E1" stroke-width="1"/>
   <text x="211" y="129" text-anchor="middle" font-size="11.2" font-weight="700" fill="#0F172A">&#8805; d + &#948;<tspan dy="2.5" font-size="8.5">margin</tspan><tspan dy="-2.5"> (d=2r)</tspan></text>
 
   <!-- Eligible pool S_i pill -->
@@ -201,7 +210,7 @@
 
   <!-- Ensemble M Softmax Classifiers -->
   <rect x="166" y="446" width="190" height="114" rx="9" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.3"/>
-  <text x="261" y="466" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1E3A8A">Softmax Ensemble (m = 1,&#8230;,M)</text>
+  <text x="261" y="466" text-anchor="middle" font-size="11.3" font-weight="700" fill="#1E3A8A">FM + Softmax Ensemble (1..M)</text>
   <rect x="182" y="476" width="158" height="22" rx="5" fill="#DBEAFE" stroke="#60A5FA" stroke-width="1"/>
   <text x="261" y="491" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1E3A8A">Member 1 &#8594; p<tspan dy="-3.5" font-size="8">(1)</tspan><tspan dy="5.5" font-size="8">u,a</tspan></text>
   <text x="261" y="514" text-anchor="middle" font-size="12" font-weight="700" fill="#475569">&#8942;</text>
@@ -209,9 +218,9 @@
   <text x="261" y="537" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1E3A8A">Member M &#8594; p<tspan dy="-3.5" font-size="8">(M)</tspan><tspan dy="5.5" font-size="8">u,a</tspan></text>
 
   <!-- Bottom summary pill -->
-  <rect x="44" y="584" width="312" height="58" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
-  <text x="200" y="604" text-anchor="middle" class="label-bold">Categorical Archetype Probs:  &#8721;<tspan dy="2" font-size="8.5">a=1..A</tspan><tspan dy="-2"> p</tspan><tspan dy="-3.5" font-size="8">(m)</tspan><tspan dy="5.5" font-size="8">u,a</tspan><tspan dy="-2"> = 1</tspan></text>
-  <text x="200" y="624" text-anchor="middle" class="small">Tumor-spot weights:  w<tspan dy="2" font-size="8">u</tspan><tspan dy="-2"> = &#957;</tspan><tspan dy="2" font-size="8">u</tspan><tspan dy="-2"> t</tspan><tspan dy="2" font-size="8">u</tspan><tspan dy="-2"> ,  w&#771;</tspan><tspan dy="2" font-size="8">u</tspan><tspan dy="-2"> = w</tspan><tspan dy="2" font-size="8">u</tspan><tspan dy="-2"> / W</tspan><tspan dy="2" font-size="8">i</tspan></text>
+  <rect x="44" y="582" width="312" height="58" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="200" y="602" text-anchor="middle" class="label-bold">Categorical Archetype Probs:  &#8721;<tspan dy="2" font-size="8.5">a=1..A</tspan><tspan dy="-2"> p</tspan><tspan dy="-3.5" font-size="8">(m)</tspan><tspan dy="5.5" font-size="8">u,a</tspan><tspan dy="-2"> = 1</tspan></text>
+  <text x="200" y="622" text-anchor="middle" class="small">Tumor-spot weights:  w<tspan dy="2" font-size="8">u</tspan><tspan dy="-2"> = &#957;</tspan><tspan dy="2" font-size="8">u</tspan><tspan dy="-2"> t</tspan><tspan dy="2" font-size="8">u</tspan><tspan dy="-2"> ,  w&#771;</tspan><tspan dy="2" font-size="8">u</tspan><tspan dy="-2"> = w</tspan><tspan dy="2" font-size="8">u</tspan><tspan dy="-2"> / W</tspan><tspan dy="2" font-size="8">i</tspan></text>
 
   <!-- ================= ARROW PANEL 1 -> PANEL 2 ================= -->
   <path d="M 382 340 H 398 V 202 H 412" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
@@ -219,7 +228,7 @@
 
   <!-- ================= PANEL 2: Spatial & Molecular Objectives ================= -->
   <g filter="url(#shadow)">
-    <rect x="415" y="18" width="365" height="644" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect x="415" y="18" width="365" height="642" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
     <path d="M 429 18 H 766 Q 780 18 780 32 V 36 H 415 V 32 Q 415 18 429 18 Z" fill="#0D9488"/>
   </g>
   <text x="597" y="64" text-anchor="middle" class="panel-title">2. Spatial &amp; Molecular Objectives</text>
@@ -248,43 +257,52 @@
   <rect x="454" y="256" width="287" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
   <text x="597" y="278" text-anchor="middle" font-size="11.8" font-weight="700" fill="#0F172A">F<tspan dy="-3.5" font-size="8.5">spatial</tspan><tspan dy="5.5" font-size="8.5">i</tspan><tspan dy="-2">(S) = &#8721;</tspan><tspan dy="2" font-size="8.5">u&#8712;U_i</tspan><tspan dy="-2"> w&#771;</tspan><tspan dy="2" font-size="8.5">u</tspan><tspan dy="-2"> &#120128;[ &#8721;</tspan><tspan dy="2" font-size="8.5">s&#8712;S</tspan><tspan dy="-2"> H</tspan><tspan dy="2" font-size="8.5">i,u,s</tspan><tspan dy="-2"> &gt; 0 ]</tspan></text>
 
-  <!-- Sub-card 2B: Ensemble Noisy-OR Molecular Capture -->
-  <rect x="437" y="324" width="321" height="318" rx="10" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.3"/>
-  <rect x="437" y="324" width="321" height="30" rx="10" fill="#F1F5F9"/>
-  <text x="597" y="344" text-anchor="middle" class="card-title">Molecular Capture  F<tspan dy="-3.5" font-size="8.5">molecular</tspan><tspan dy="5.5" font-size="8.5">i</tspan><tspan dy="-2">(S) &#8712; [0, 1]</tspan></text>
+  <!-- Sub-card 2B: Ensemble Noisy-OR Molecular Capture (FIXED PARALLEL 3-WAY FUSION!) -->
+  <rect x="437" y="322" width="321" height="318" rx="10" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.3"/>
+  <rect x="437" y="322" width="321" height="30" rx="10" fill="#F1F5F9"/>
+  <text x="597" y="342" text-anchor="middle" class="card-title">Molecular Capture  F<tspan dy="-3.5" font-size="8.5">molecular</tspan><tspan dy="5.5" font-size="8.5">i</tspan><tspan dy="-2">(S) &#8712; [0, 1]</tspan></text>
 
-  <!-- 1. Core-level capture -->
-  <rect x="454" y="368" width="287" height="48" rx="7" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
-  <text x="597" y="387" text-anchor="middle" font-size="11.2" font-weight="700" fill="#1E3A8A">1. Core-Level Capture (Member m)</text>
-  <text x="597" y="406" text-anchor="middle" font-size="11.2" fill="#1E40AF">c<tspan dy="-3.5" font-size="8">(m)</tspan><tspan dy="5.5" font-size="8">i,s,a</tspan><tspan dy="-2"> = 1 &#8722; &#8719;</tspan><tspan dy="2" font-size="8">u&#8712;U_i,s</tspan><tspan dy="-2"> (1 &#8722; p</tspan><tspan dy="-3.5" font-size="8">(m)</tspan><tspan dy="5.5" font-size="8">u,a</tspan><tspan dy="-2">)</tspan><tspan dy="-3.5" font-size="8">&#957;_u t_u</tspan></text>
+  <!-- Step 1: Core-level capture -->
+  <rect x="449" y="362" width="297" height="46" rx="7" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="597" y="380" text-anchor="middle" font-size="11.0" font-weight="700" fill="#1E3A8A">1. Core-Level Capture (Member m)</text>
+  <text x="597" y="398" text-anchor="middle" font-size="11.0" fill="#1E40AF">c<tspan dy="-3.5" font-size="8">(m)</tspan><tspan dy="5.5" font-size="8">i,s,a</tspan><tspan dy="-2"> = 1 &#8722; &#8719;</tspan><tspan dy="2" font-size="8">u&#8712;U_i,s</tspan><tspan dy="-2"> (1 &#8722; p</tspan><tspan dy="-3.5" font-size="8">(m)</tspan><tspan dy="5.5" font-size="8">u,a</tspan><tspan dy="-2">)</tspan><tspan dy="-3.5" font-size="8">&#957;_u t_u</tspan></text>
 
-  <line x1="597" y1="416" x2="597" y2="434" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="597" y1="408" x2="597" y2="424" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
 
-  <!-- 2. Noisy-OR across cores + ensemble mean -->
-  <rect x="454" y="438" width="287" height="58" rx="7" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1.2"/>
-  <text x="597" y="456" text-anchor="middle" font-size="11.2" font-weight="700" fill="#115E59">2. Noisy-OR Set Capture &amp; Ensemble Average</text>
-  <text x="597" y="473" text-anchor="middle" font-size="10.8" fill="#0F766E">C<tspan dy="-3.5" font-size="8">(m)</tspan><tspan dy="5.5" font-size="8">i,a</tspan><tspan dy="-2">(S) = 1 &#8722; &#8719;</tspan><tspan dy="2" font-size="8">s&#8712;S</tspan><tspan dy="-2"> (1 &#8722; c</tspan><tspan dy="-3.5" font-size="8">(m)</tspan><tspan dy="5.5" font-size="8">i,s,a</tspan><tspan dy="-2">)</tspan></text>
-  <text x="597" y="489" text-anchor="middle" font-size="10.8" font-weight="600" fill="#0F766E">C&#772;<tspan dy="2" font-size="8">i,a</tspan><tspan dy="-2">(S) = (1/M) &#8721;</tspan><tspan dy="2" font-size="8">m=1..M</tspan><tspan dy="-2"> C</tspan><tspan dy="-3.5" font-size="8">(m)</tspan><tspan dy="5.5" font-size="8">i,a</tspan><tspan dy="-2">(S)</tspan></text>
+  <!-- Step 2: Noisy-OR across cores + ensemble mean -->
+  <rect x="449" y="427" width="297" height="56" rx="7" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1.2"/>
+  <text x="597" y="444" text-anchor="middle" font-size="11.0" font-weight="700" fill="#115E59">2. Noisy-OR Set Capture &amp; Ensemble Avg.</text>
+  <text x="597" y="460" text-anchor="middle" font-size="10.6" fill="#0F766E">C<tspan dy="-3.5" font-size="8">(m)</tspan><tspan dy="5.5" font-size="8">i,a</tspan><tspan dy="-2">(S) = 1 &#8722; &#8719;</tspan><tspan dy="2" font-size="8">s&#8712;S</tspan><tspan dy="-2"> (1 &#8722; c</tspan><tspan dy="-3.5" font-size="8">(m)</tspan><tspan dy="5.5" font-size="8">i,s,a</tspan><tspan dy="-2">)</tspan></text>
+  <text x="597" y="476" text-anchor="middle" font-size="10.6" font-weight="600" fill="#0F766E">C&#772;<tspan dy="2" font-size="8">i,a</tspan><tspan dy="-2">(S) = (1/M) &#8721;</tspan><tspan dy="2" font-size="8">m=1..M</tspan><tspan dy="-2"> C</tspan><tspan dy="-3.5" font-size="8">(m)</tspan><tspan dy="5.5" font-size="8">i,a</tspan><tspan dy="-2">(S)</tspan></text>
 
-  <line x1="524" y1="496" x2="524" y2="514" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <line x1="671" y1="496" x2="671" y2="514" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <!-- Parallel 3-way convergence into Weighted Fusion node (NO arrows into Predicted Presence or Archetype Weights!) -->
+  <!-- Top vertical arrow from Noisy-OR C_bar into Fusion node -->
+  <line x1="597" y1="483" x2="597" y2="510" stroke="#0F766E" stroke-width="2.0" marker-end="url(#arrow-teal)"/>
 
-  <!-- 3. Presence P_i,a^+ & Weights omega_a -->
-  <rect x="454" y="518" width="138" height="40" rx="7" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.2"/>
-  <text x="523" y="535" text-anchor="middle" font-size="10.8" font-weight="700" fill="#92400E">Predicted Presence</text>
-  <text x="523" y="550" text-anchor="middle" font-size="10.2" fill="#B45309">P<tspan dy="-3" font-size="7.5">+</tspan><tspan dy="5" font-size="7.5">i,a</tspan><tspan dy="-2"> &#8712; [0, 1] (H&amp;E)</tspan></text>
+  <!-- Left independent input: Predicted Presence -->
+  <rect x="447" y="502" width="120" height="44" rx="7" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.2"/>
+  <text x="507" y="519" text-anchor="middle" font-size="10.2" font-weight="700" fill="#92400E">Predicted Presence</text>
+  <text x="507" y="535" text-anchor="middle" font-size="9.5" fill="#B45309">P<tspan dy="-2.5" font-size="7.2">+</tspan><tspan dy="4.5" font-size="7.2">i,a</tspan><tspan dy="-2"> &#8712; [0,1] (H&amp;E)</tspan></text>
+  <line x1="567" y1="524" x2="583" y2="524" stroke="#D97706" stroke-width="1.9" marker-end="url(#arrow-amber)"/>
 
-  <rect x="603" y="518" width="138" height="40" rx="7" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.2"/>
-  <text x="672" y="535" text-anchor="middle" font-size="10.8" font-weight="700" fill="#1E293B">Archetype Weights</text>
-  <text x="672" y="550" text-anchor="middle" font-size="10.2" fill="#475569">&#969;<tspan dy="2" font-size="7.5">a</tspan><tspan dy="-2"> &gt; 0 , Z</tspan><tspan dy="2" font-size="7.5">i</tspan><tspan dy="-2"> = &#8721; &#969;</tspan><tspan dy="2" font-size="7.5">a</tspan><tspan dy="-2"> P</tspan><tspan dy="-3" font-size="7.5">+</tspan><tspan dy="5" font-size="7.5">i,a</tspan></text>
+  <!-- Right independent input: Archetype Weights -->
+  <rect x="627" y="502" width="120" height="44" rx="7" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="687" y="519" text-anchor="middle" font-size="10.2" font-weight="700" fill="#1E293B">Archetype Weights</text>
+  <text x="687" y="535" text-anchor="middle" font-size="9.3" fill="#475569">&#969;<tspan dy="1.8" font-size="7.2">a</tspan><tspan dy="-1.8"> &gt; 0, Z</tspan><tspan dy="1.8" font-size="7.2">i</tspan><tspan dy="-1.8"> = &#8721; &#969;</tspan><tspan dy="1.8" font-size="7.2">a</tspan><tspan dy="-1.8"> P</tspan><tspan dy="-2.5" font-size="7.2">+</tspan><tspan dy="4.5" font-size="7.2">i,a</tspan></text>
+  <line x1="627" y1="524" x2="611" y2="524" stroke="#475569" stroke-width="1.9" marker-end="url(#arrow)"/>
 
-  <line x1="523" y1="558" x2="523" y2="576" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <line x1="672" y1="558" x2="672" y2="576" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <!-- Central Fusion Node -->
+  <circle cx="597" cy="524" r="12" fill="#CCFBF1" stroke="#0F766E" stroke-width="1.8"/>
+  <text x="597" y="529" text-anchor="middle" font-size="14" font-weight="700" fill="#0F766E">&#8855;</text>
+
+  <!-- Fused output arrow into F_molecular pill -->
+  <line x1="597" y1="536" x2="597" y2="572" stroke="#0F766E" stroke-width="2.1" marker-end="url(#arrow-teal)"/>
+  <text x="606" y="560" font-size="9.2" font-weight="600" fill="#0F766E">Weighted Fusion</text>
 
   <!-- Final F_molecular pill -->
-  <rect x="454" y="580" width="287" height="48" rx="7" fill="#0F766E"/>
-  <text x="597" y="601" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF">F<tspan dy="-3.5" font-size="8.2">molecular</tspan><tspan dy="5.5" font-size="8.2">i</tspan><tspan dy="-2">(S) = C&#770;</tspan><tspan dy="2" font-size="8.5">i</tspan><tspan dy="-2">(S) = (1/Z</tspan><tspan dy="2" font-size="8.5">i</tspan><tspan dy="-2">) &#8721; &#969;</tspan><tspan dy="2" font-size="8.5">a</tspan><tspan dy="-2"> P</tspan><tspan dy="-3.5" font-size="8">+</tspan><tspan dy="5.5" font-size="8">i,a</tspan><tspan dy="-2"> C&#772;</tspan><tspan dy="2" font-size="8.5">i,a</tspan><tspan dy="-2">(S)</tspan></text>
-  <text x="597" y="619" text-anchor="middle" font-size="9.8" fill="#CCFBF1">Defined for Z<tspan dy="2" font-size="7.5">i</tspan><tspan dy="-2"> &#8805; &#949; (else 0 for objective evaluation)</tspan></text>
+  <rect x="449" y="576" width="297" height="52" rx="7" fill="#0F766E"/>
+  <text x="597" y="598" text-anchor="middle" font-size="11.3" font-weight="700" fill="#FFFFFF">F<tspan dy="-3.5" font-size="8.2">molecular</tspan><tspan dy="5.5" font-size="8.2">i</tspan><tspan dy="-2">(S) = C&#770;</tspan><tspan dy="2" font-size="8.5">i</tspan><tspan dy="-2">(S) = (1/Z</tspan><tspan dy="2" font-size="8.5">i</tspan><tspan dy="-2">) &#8721; &#969;</tspan><tspan dy="2" font-size="8.5">a</tspan><tspan dy="-2"> P</tspan><tspan dy="-3.5" font-size="8">+</tspan><tspan dy="5.5" font-size="8">i,a</tspan><tspan dy="-2"> C&#772;</tspan><tspan dy="2" font-size="8.5">i,a</tspan><tspan dy="-2">(S)</tspan></text>
+  <text x="597" y="616" text-anchor="middle" font-size="9.6" fill="#CCFBF1">Defined for Z<tspan dy="2" font-size="7.5">i</tspan><tspan dy="-2"> &#8805; &#949; (else 0 for objective evaluation)</tspan></text>
 
   <!-- ================= ARROW PANEL 2 -> PANEL 3 ================= -->
   <path d="M 780 202 H 796 V 340 H 809" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
@@ -292,7 +310,7 @@
 
   <!-- ================= PANEL 3: Constrained Greedy & Adaptive Stopping ================= -->
   <g filter="url(#shadow)">
-    <rect x="812" y="18" width="376" height="644" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect x="812" y="18" width="376" height="642" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
     <path d="M 826 18 H 1174 Q 1188 18 1188 32 V 36 H 812 V 32 Q 812 18 826 18 Z" fill="#0F766E"/>
   </g>
   <text x="1000" y="64" text-anchor="middle" class="panel-title">3. Greedy &amp; Adaptive Stopping</text>
@@ -452,47 +470,47 @@
   <text x="1000" y="411.5" text-anchor="middle" font-size="12.2" font-weight="700" fill="#115E59">Nested Sequence:  S<tspan dy="2" font-size="8.5">i,0</tspan><tspan dy="-2"> &#8838; S</tspan><tspan dy="2" font-size="8.5">i,1</tspan><tspan dy="-2"> &#8838; &#8230; &#8838; S</tspan><tspan dy="2" font-size="8.5">i,K_i</tspan><tspan dy="-2">  (K</tspan><tspan dy="2" font-size="8.5">i</tspan><tspan dy="-2"> &#8804; B</tspan><tspan dy="2" font-size="8.5">max</tspan><tspan dy="-2">)</tspan></text>
 
   <!-- Patient-Adaptive Stopping Rule Card -->
-  <rect x="832" y="438" width="336" height="204" rx="10" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.3"/>
+  <rect x="832" y="438" width="336" height="202" rx="10" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.3"/>
   <rect x="832" y="438" width="336" height="30" rx="10" fill="#F1F5F9"/>
   <text x="1000" y="458" text-anchor="middle" class="card-title">Patient-Adaptive Stopping Rule  S<tspan dy="2" font-size="9">i</tspan><tspan dy="-2">(&#952;)</tspan></text>
 
-  <!-- Mini C_hat(S_k) vs k stepping chart showing adaptive stop -->
-  <line x1="874" y1="564" x2="1134" y2="564" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <line x1="874" y1="564" x2="874" y2="480" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="1004" y="582" text-anchor="middle" font-size="10.2" font-weight="600" fill="#334155">Greedy Iteration k  (1, 2, 3, 4, &#8230;, K<tspan dy="2" font-size="7.8">i</tspan><tspan dy="-2">)</tspan></text>
-  <text x="853" y="524" text-anchor="middle" font-size="10.2" font-weight="600" fill="#334155" transform="rotate(-90 853 524)">C&#770;<tspan dy="2" font-size="7.8">i</tspan><tspan dy="-2">(S</tspan><tspan dy="2" font-size="7.8">i,k</tspan><tspan dy="-2">)</tspan></text>
+  <!-- Mini C_hat(S_k) vs k stepping chart -->
+  <line x1="874" y1="562" x2="1134" y2="562" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="874" y1="562" x2="874" y2="480" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="1004" y="580" text-anchor="middle" font-size="10.2" font-weight="600" fill="#334155">Greedy Iteration k  (1, 2, 3, 4, &#8230;, K<tspan dy="2" font-size="7.8">i</tspan><tspan dy="-2">)</tspan></text>
+  <text x="853" y="523" text-anchor="middle" font-size="10.2" font-weight="600" fill="#334155" transform="rotate(-90 853 523)">C&#770;<tspan dy="2" font-size="7.8">i</tspan><tspan dy="-2">(S</tspan><tspan dy="2" font-size="7.8">i,k</tspan><tspan dy="-2">)</tspan></text>
 
   <!-- Threshold theta horizontal dashed line -->
   <line x1="874" y1="504" x2="1126" y2="504" stroke="#16A34A" stroke-width="1.8" stroke-dasharray="5,3"/>
   <text x="1130" y="508" font-size="10.5" font-weight="700" fill="#15803D">&#952;</text>
 
   <!-- Fast-rising patient curve (stops at k=2) -->
-  <polyline points="874,564 918,522 962,494 1006,486 1050,483" fill="none" stroke="#0D9488" stroke-width="2.4"/>
+  <polyline points="874,562 918,522 962,494 1006,486 1050,483" fill="none" stroke="#0D9488" stroke-width="2.4"/>
   <circle cx="962" cy="494" r="4.5" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.4"/>
-  <line x1="962" y1="494" x2="962" y2="564" stroke="#0D9488" stroke-width="1.3" stroke-dasharray="3,2"/>
+  <line x1="962" y1="494" x2="962" y2="562" stroke="#0D9488" stroke-width="1.3" stroke-dasharray="3,2"/>
   <text x="954" y="484" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F766E">Stop k=2</text>
 
   <!-- Slow-rising patient curve (stops at k=4) -->
-  <polyline points="874,564 918,546 962,530 1006,515 1050,498 1094,490" fill="none" stroke="#D97706" stroke-width="2.4"/>
+  <polyline points="874,562 918,546 962,530 1006,515 1050,498 1094,490" fill="none" stroke="#D97706" stroke-width="2.4"/>
   <circle cx="1050" cy="498" r="4.5" fill="#D97706" stroke="#FFFFFF" stroke-width="1.4"/>
-  <line x1="1050" y1="498" x2="1050" y2="564" stroke="#D97706" stroke-width="1.3" stroke-dasharray="3,2"/>
+  <line x1="1050" y1="498" x2="1050" y2="562" stroke="#D97706" stroke-width="1.3" stroke-dasharray="3,2"/>
   <text x="1064" y="489" text-anchor="middle" font-size="9.5" font-weight="700" fill="#B45309">Stop k=4</text>
 
   <!-- Exact rule + abstention floor -->
-  <rect x="846" y="592" width="308" height="40" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
-  <text x="1000" y="608" text-anchor="middle" font-size="10.4" font-weight="700" fill="#0F172A">k<tspan dy="2" font-size="7.8">i</tspan><tspan dy="-2">(&#952;) = min&#123; k : C&#770;</tspan><tspan dy="2" font-size="7.8">i</tspan><tspan dy="-2">(S</tspan><tspan dy="2" font-size="7.8">i,k</tspan><tspan dy="-2">) &#8805; &#952; &#125;  ;   S</tspan><tspan dy="2" font-size="7.8">i</tspan><tspan dy="-2">(1) = S</tspan><tspan dy="2" font-size="7.8">i,K_i</tspan></text>
-  <text x="1000" y="624" text-anchor="middle" font-size="9.6" fill="#475569">Abstention floor (H&amp;E-only): if Z<tspan dy="1.8" font-size="7.5">i</tspan><tspan dy="-1.8"> &lt; &#949;, set S</tspan><tspan dy="1.8" font-size="7.5">i</tspan><tspan dy="-1.8">(&#952;) = S</tspan><tspan dy="1.8" font-size="7.5">i,K_i</tspan><tspan dy="-1.8"> &#8704;&#952;</tspan></text>
+  <rect x="846" y="590" width="308" height="40" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="1000" y="606" text-anchor="middle" font-size="10.4" font-weight="700" fill="#0F172A">k<tspan dy="2" font-size="7.8">i</tspan><tspan dy="-2">(&#952;) = min&#123; k : C&#770;</tspan><tspan dy="2" font-size="7.8">i</tspan><tspan dy="-2">(S</tspan><tspan dy="2" font-size="7.8">i,k</tspan><tspan dy="-2">) &#8805; &#952; &#125;  ;   S</tspan><tspan dy="2" font-size="7.8">i</tspan><tspan dy="-2">(1) = S</tspan><tspan dy="2" font-size="7.8">i,K_i</tspan></text>
+  <text x="1000" y="622" text-anchor="middle" font-size="9.6" fill="#475569">Abstention floor (H&amp;E-only): if Z<tspan dy="1.8" font-size="7.5">i</tspan><tspan dy="-1.8"> &lt; &#949;, set S</tspan><tspan dy="1.8" font-size="7.5">i</tspan><tspan dy="-1.8">(&#952;) = S</tspan><tspan dy="1.8" font-size="7.5">i,K_i</tspan><tspan dy="-1.8"> &#8704;&#952;</tspan></text>
 
   <!-- ================= ARROW PANEL 3 -> PANEL 4 ================= -->
   <path d="M 1188 300 H 1204 V 166 H 1216" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
   <path d="M 1188 530 H 1204 V 430 H 1216" fill="none" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
 
-  <!-- ================= PANEL 4: High-Probability Risk Calibration ================= -->
+  <!-- ================= PANEL 4: Patient-Level Risk Calibration ================= -->
   <g filter="url(#shadow)">
-    <rect x="1219" y="18" width="363" height="644" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect x="1219" y="18" width="363" height="642" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
     <path d="M 1233 18 H 1568 Q 1582 18 1582 32 V 36 H 1219 V 32 Q 1219 18 1233 18 Z" fill="#15803D"/>
   </g>
-  <text x="1400" y="64" text-anchor="middle" class="panel-title">4. High-Probability Calibration</text>
+  <text x="1400" y="64" text-anchor="middle" class="panel-title">4. Patient-Level Risk Calibration</text>
 
   <!-- Eligible Calibration Cohort Box -->
   <rect x="1235" y="88" width="330" height="122" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1.3" stroke-dasharray="5,3"/>
@@ -648,7 +666,7 @@
   <text x="1285" y="414" text-anchor="end" font-size="10" font-weight="700" fill="#EA580C">&#945;</text>
   <text x="1285" y="298" text-anchor="end" font-size="10" fill="#475569">1</text>
 
-  <!-- Shaded Hoeffding-Bentkus region (upper bound crosses alpha EXACTLY at (1470, 410)) -->
+  <!-- Shaded Hoeffding-Bentkus region -->
   <path d="M 1298 298 C 1345 344, 1405 380, 1470 410 C 1495 420, 1515 426, 1528 430
            L 1528 452 C 1510 449, 1490 445, 1470 438 C 1405 416, 1345 380, 1298 324 Z"
         fill="#DBEAFE" opacity="0.72"/>
@@ -660,12 +678,12 @@
   <path d="M 1298 298 C 1345 344, 1405 380, 1470 410 C 1495 420, 1515 426, 1528 430"
         fill="none" stroke="#2563EB" stroke-width="1.8" stroke-dasharray="4,3"/>
 
-  <!-- Target Risk alpha line (y = 410) -->
+  <!-- Target Risk alpha line -->
   <line x1="1292" y1="410" x2="1540" y2="410" stroke="#EA580C" stroke-width="2.0" stroke-dasharray="6,4"/>
   <rect x="1474" y="387" width="76" height="19" rx="4" fill="#FFF7ED" stroke="#FDBA74" stroke-width="0.9"/>
   <text x="1512" y="400" text-anchor="middle" font-size="10.2" font-weight="700" fill="#C2410C">Target Risk &#945;</text>
 
-  <!-- Fixed-Sequence Testing arrow (theta_0=1 -> theta_hat_delta) -->
+  <!-- Fixed-Sequence Testing arrow -->
   <path d="M 1528 352 Q 1500 336 1474 352" fill="none" stroke="#2563EB" stroke-width="2.0" marker-end="url(#arrow-blue)"/>
   <text x="1500" y="318" text-anchor="middle" font-size="9.8" font-weight="700" fill="#1D4ED8">Fixed-Sequence Test</text>
   <text x="1500" y="331" text-anchor="middle" font-size="9.4" fill="#1D4ED8">Reject H<tspan dy="1.8" font-size="7.5">&#952;</tspan><tspan dy="-1.8"> if p(&#952;) &#8804; &#948;</tspan></text>
@@ -681,9 +699,136 @@
   <text x="1327" y="287" font-size="9.6" fill="#334155">HB Upper Bound</text>
 
   <!-- Certified Output Badge -->
-  <rect x="1235" y="536" width="330" height="106" rx="10" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.8"/>
-  <text x="1400" y="560" text-anchor="middle" font-size="13.5" font-weight="700" fill="#14532D">Certified Threshold &#952;&#770;<tspan dy="2" font-size="9.5">&#948;</tspan><tspan dy="-2"> (Abstain if p(1) &gt; &#948;)</tspan></text>
-  <text x="1400" y="585" text-anchor="middle" font-size="12" font-weight="700" fill="#166534">Pr<tspan dy="2.5" font-size="8.5">D_cal</tspan><tspan dy="-2.5">[ R(&#952;&#770;</tspan><tspan dy="2.5" font-size="8.5">&#948;</tspan><tspan dy="-2.5">) &#8804; &#945; ] &#8805; 1 &#8722; &#948;</tspan></text>
-  <text x="1400" y="608" text-anchor="middle" font-size="10.2" fill="#15803D">where R(&#952;) = E[ L<tspan dy="1.8" font-size="7.8">i</tspan><tspan dy="-1.8">(&#952;) | E</tspan><tspan dy="1.8" font-size="7.8">i</tspan><tspan dy="-1.8"> = 1 ]</tspan></text>
-  <text x="1400" y="627" text-anchor="middle" font-size="9.8" fill="#166534">Zero-loss floor: p(&#952;) = (1 &#8722; &#945;)<tspan dy="-3" font-size="7.8">N_cal</tspan></text>
+  <rect x="1235" y="534" width="330" height="106" rx="10" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.8"/>
+  <text x="1400" y="557" text-anchor="middle" font-size="13.2" font-weight="700" fill="#14532D">Certified Threshold &#952;&#770;<tspan dy="2" font-size="9.2">&#948;</tspan><tspan dy="-2"> (Abstain if p(1) &gt; &#948;)</tspan></text>
+  <text x="1400" y="581" text-anchor="middle" font-size="11.8" font-weight="700" fill="#166534">Pr<tspan dy="2.5" font-size="8.5">D_cal</tspan><tspan dy="-2.5">[ R(&#952;&#770;</tspan><tspan dy="2.5" font-size="8.5">&#948;</tspan><tspan dy="-2.5">) &#8804; &#945; ] &#8805; 1 &#8722; &#948;</tspan></text>
+  <text x="1400" y="603" text-anchor="middle" font-size="10.0" fill="#15803D">R(&#952;) = E[ L<tspan dy="1.8" font-size="7.6">i</tspan><tspan dy="-1.8">(&#952;) | E</tspan><tspan dy="1.8" font-size="7.6">i</tspan><tspan dy="-1.8"> = 1 ]  (Zero-loss: (1&#8722;&#945;)</tspan><tspan dy="-2.8" font-size="7.6">N_cal</tspan><tspan dy="2.8">)</tspan></text>
+  <text x="1400" y="623" text-anchor="middle" font-size="9.5" fill="#166534">Small-cohort option: Marginal CRC  E[L(&#952;&#770;)] &#8804; &#945;</text>
+
+  <!-- ================= VERTICAL CONNECTORS TO STAGE 5 ================= -->
+  <line x1="200" y1="660" x2="200" y2="690" stroke="#7C3AED" stroke-width="1.9" stroke-dasharray="4,3" marker-end="url(#arrow-violet)"/>
+  <text x="210" y="679" font-size="9.8" font-weight="600" fill="#6D28D9">Ensemble p&#772;<tspan dy="1.8" font-size="7.5">x,a</tspan><tspan dy="-1.8"> &amp; patch weights</tspan></text>
+
+  <line x1="1000" y1="660" x2="1000" y2="690" stroke="#0F766E" stroke-width="2.1" marker-end="url(#arrow-teal)"/>
+  <text x="1010" y="679" font-size="9.8" font-weight="600" fill="#0F766E">Greedy trace &amp; marginal gains &#916;<tspan dy="1.8" font-size="7.5">i</tspan></text>
+
+  <line x1="1400" y1="660" x2="1400" y2="690" stroke="#15803D" stroke-width="2.1" marker-end="url(#arrow)"/>
+  <text x="1410" y="679" font-size="9.8" font-weight="600" fill="#15803D">Certified cores S<tspan dy="1.8" font-size="7.5">i</tspan><tspan dy="-1.8">(&#952;&#770;</tspan><tspan dy="1.8" font-size="7.5">&#948;</tspan><tspan dy="-1.8">)</tspan></text>
+
+  <!-- ================= PANEL 5: Dual Explainability Output ================= -->
+  <g filter="url(#shadow)">
+    <rect x="18" y="694" width="1564" height="156" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <path d="M 32 694 H 1568 Q 1582 694 1582 708 V 711 H 18 V 708 Q 18 694 32 694 Z" fill="#6D28D9"/>
+  </g>
+  <text x="36" y="732" font-size="15.2" font-weight="700" fill="#0F172A">5. Dual Explainability Output  (H&amp;E-Only Per-Patient Decision Audit)</text>
+  <text x="1564" y="732" text-anchor="end" font-size="10.6" font-weight="600" fill="#64748B">Audited retrospectively against ground-truth ST expression &amp; CellViT nuclear profiles</text>
+
+  <!-- Sub-card 5A: Attention-Like Contrastive Spatial Attribution -->
+  <rect x="34" y="742" width="752" height="96" rx="10" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.4"/>
+  <rect x="34" y="742" width="6" height="96" rx="3" fill="#7C3AED"/>
+  <text x="52" y="760" font-size="11.8" font-weight="700" fill="#4C1D95">5A. Attention-Like Contrastive Spatial Attribution  (Why Core x over Nearby Rejected z, a?)</text>
+
+  <!-- Mini contrastive schematic (x vs rejected z, a + attention links alpha_x_to_u) -->
+  <rect x="52" y="768" width="234" height="62" rx="7" fill="#FDF2F8" stroke="#E2E8F0" stroke-width="1.1"/>
+  <!-- Rejected neighbor z -->
+  <circle cx="94" cy="792" r="14" fill="#E2E8F0" fill-opacity="0.6" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="3,2"/>
+  <text x="94" y="796" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">z</text>
+  <!-- Rejected neighbor a -->
+  <circle cx="242" cy="804" r="14" fill="#E2E8F0" fill-opacity="0.6" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="3,2"/>
+  <text x="242" y="808" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">a</text>
+  <!-- Attention patches linked to x -->
+  <rect x="132" y="773" width="9" height="9" rx="1.5" fill="#DDD6FE" stroke="#7C3AED" stroke-width="1"/>
+  <rect x="188" y="772" width="9" height="9" rx="1.5" fill="#DDD6FE" stroke="#7C3AED" stroke-width="1"/>
+  <rect x="194" y="810" width="9" height="9" rx="1.5" fill="#DDD6FE" stroke="#7C3AED" stroke-width="1"/>
+  <path d="M 162 791 Q 148 781 142 779" fill="none" stroke="#7C3AED" stroke-width="1.4"/>
+  <path d="M 173 790 Q 182 781 188 778" fill="none" stroke="#7C3AED" stroke-width="1.4"/>
+  <path d="M 174 801 Q 185 809 193 813" fill="none" stroke="#7C3AED" stroke-width="1.4"/>
+  <!-- Contrastive dashed links x vs z, a -->
+  <line x1="110" y1="792" x2="147" y2="794" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="3,2"/>
+  <line x1="186" y1="798" x2="226" y2="802" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="3,2"/>
+  <!-- Selected core x -->
+  <circle cx="166" cy="796" r="16.5" fill="#14B8A6" fill-opacity="0.28" stroke="#0F766E" stroke-width="2.4"/>
+  <text x="166" y="800.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F766E">x</text>
+  <text x="62" y="824" font-size="8.8" font-weight="700" fill="#6D28D9">Attention &#945;<tspan dy="1.8" font-size="7">x&#8594;u</tspan></text>
+  <text x="218" y="782" font-size="8.6" font-weight="700" fill="#DC2626">vs. z, a</text>
+
+  <!-- Exact Margin Decomposition Bar Chart -->
+  <text x="304" y="777" font-size="10.4" font-weight="700" fill="#1E293B">Exact Gain Advantage:  &#916;<tspan dy="1.8" font-size="7.8">i</tspan><tspan dy="-1.8">(x | S</tspan><tspan dy="1.8" font-size="7.8">k&#8722;1</tspan><tspan dy="-1.8">) &#8722; &#916;</tspan><tspan dy="1.8" font-size="7.8">i</tspan><tspan dy="-1.8">(z | S</tspan><tspan dy="1.8" font-size="7.8">k&#8722;1</tspan><tspan dy="-1.8">) &gt; 0</tspan></text>
+  <!-- Legend tiny -->
+  <rect x="652" y="768" width="10" height="8" rx="1.5" fill="#0D9488"/>
+  <text x="666" y="775.5" font-size="9.0" font-weight="600" fill="#0F766E">Selected x</text>
+  <rect x="719" y="768" width="10" height="8" rx="1.5" fill="#CBD5E1"/>
+  <text x="733" y="775.5" font-size="9.0" font-weight="600" fill="#64748B">Rejected z</text>
+
+  <!-- Bar 1 -->
+  <text x="456" y="793" text-anchor="end" font-size="9.6" font-weight="600" fill="#334155">Novel Molecular Gain (&#916;F<tspan dy="-2.5" font-size="7">mol</tspan><tspan dy="2.5">)</tspan></text>
+  <rect x="464" y="785" width="236" height="6.5" rx="2" fill="#0D9488"/>
+  <rect x="464" y="792.5" width="92" height="5" rx="2" fill="#CBD5E1"/>
+  <text x="708" y="793" font-size="9.2" font-weight="700" fill="#0F766E">+0.31</text>
+
+  <!-- Bar 2 -->
+  <text x="456" y="810" text-anchor="end" font-size="9.6" font-weight="600" fill="#334155">Ensemble Agreement (1&#8722;Var<tspan dy="1.8" font-size="7">m</tspan><tspan dy="-1.8">)</tspan></text>
+  <rect x="464" y="802" width="206" height="6.5" rx="2" fill="#7C3AED"/>
+  <rect x="464" y="809.5" width="124" height="5" rx="2" fill="#CBD5E1"/>
+  <text x="678" y="810" font-size="9.2" font-weight="700" fill="#6D28D9">+0.19</text>
+
+  <!-- Bar 3 -->
+  <text x="456" y="827" text-anchor="end" font-size="9.6" font-weight="600" fill="#334155">Uncovered Tumor (&#916;F<tspan dy="-2.5" font-size="7">spat</tspan><tspan dy="2.5">)</tspan></text>
+  <rect x="464" y="819" width="174" height="6.5" rx="2" fill="#2563EB"/>
+  <rect x="464" y="826.5" width="108" height="5" rx="2" fill="#CBD5E1"/>
+  <text x="646" y="827" font-size="9.2" font-weight="700" fill="#1D4ED8">+0.14</text>
+
+  <!-- Sub-card 5B: Molecular & Genetic Pathway Explainability -->
+  <rect x="814" y="742" width="752" height="96" rx="10" fill="#FFFFFF" stroke="#99F6E4" stroke-width="1.4"/>
+  <rect x="814" y="742" width="6" height="96" rx="3" fill="#0D9488"/>
+  <text x="832" y="760" font-size="11.8" font-weight="700" fill="#115E59">5B. Molecular &amp; Genetic Pathway Explainability  (Genetic Programs &amp; Inter-Core Complementarity)</text>
+
+  <!-- Step 5B-1: Gene Signature Projection -->
+  <rect x="832" y="768" width="206" height="62" rx="7" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1.1"/>
+  <text x="935" y="784" text-anchor="middle" font-size="10.0" font-weight="700" fill="#115E59">Archetype &#8594; Gene Projection</text>
+  <text x="935" y="803" text-anchor="middle" font-size="11.4" font-weight="700" fill="#0F172A">g&#770;<tspan dy="2" font-size="8.2">x</tspan><tspan dy="-2"> = &#8721;</tspan><tspan dy="2" font-size="8.2">a=1..A</tspan><tspan dy="-2"> p&#772;</tspan><tspan dy="2" font-size="8.2">x,a</tspan><tspan dy="-2"> &#956;</tspan><tspan dy="2" font-size="8.2">a</tspan><tspan dy="-2"> &#8712; &#8477;</tspan><tspan dy="-3" font-size="8">G</tspan></text>
+  <text x="935" y="821" text-anchor="middle" font-size="9.3" fill="#475569">Differential genes:  g&#770;<tspan dy="1.8" font-size="7.4">x</tspan><tspan dy="-1.8"> &#8722; g&#770;</tspan><tspan dy="1.8" font-size="7.4">z</tspan></text>
+
+  <line x1="1038" y1="799" x2="1055" y2="799" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+
+  <!-- Step 5B-2: Differential Marker Genes & Pathways -->
+  <rect x="1059" y="768" width="256" height="62" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1"/>
+  <text x="1187" y="782" text-anchor="middle" font-size="9.8" font-weight="700" fill="#1E293B">Differential Markers &amp; Pathways (x vs z)</text>
+  <line x1="1202" y1="787" x2="1202" y2="826" stroke="#94A3B8" stroke-width="1"/>
+  <!-- Row 1: CXCL13 / TLS (+) -->
+  <text x="1196" y="796" text-anchor="end" font-size="9.0" font-weight="600" fill="#334155">CXCL13 / Immune TLS</text>
+  <rect x="1202" y="789" width="84" height="7" rx="1.5" fill="#0D9488"/>
+  <text x="1291" y="796" font-size="8.4" font-weight="700" fill="#0F766E">+</text>
+  <!-- Row 2: VEGFA / Hypoxia (+) -->
+  <text x="1196" y="810" text-anchor="end" font-size="9.0" font-weight="600" fill="#334155">VEGFA / Hypoxia</text>
+  <rect x="1202" y="803" width="58" height="7" rx="1.5" fill="#14B8A6"/>
+  <text x="1265" y="810" font-size="8.4" font-weight="700" fill="#0F766E">+</text>
+  <!-- Row 3: COL1A1 / Stroma (-) -->
+  <text x="1208" y="824" text-anchor="start" font-size="9.0" font-weight="600" fill="#334155">COL1A1 / Stroma</text>
+  <rect x="1148" y="817" width="54" height="7" rx="1.5" fill="#F97316"/>
+  <text x="1142" y="824" text-anchor="end" font-size="8.4" font-weight="700" fill="#C2410C">&#8722;</text>
+
+  <line x1="1315" y1="799" x2="1332" y2="799" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+
+  <!-- Step 5B-3: Inter-Core Genetic Complementarity Graph -->
+  <rect x="1336" y="768" width="216" height="62" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1"/>
+  <text x="1444" y="781.5" text-anchor="middle" font-size="9.8" font-weight="700" fill="#1E293B">Inter-Core Genetic Graph</text>
+  <!-- Edges -->
+  <line x1="1376" y1="796" x2="1434" y2="793" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="3,2"/>
+  <line x1="1376" y1="796" x2="1396" y2="818" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="3,2"/>
+  <line x1="1434" y1="793" x2="1454" y2="817" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="3,2"/>
+  <line x1="1396" y1="818" x2="1454" y2="817" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="3,2"/>
+  <!-- 4 selected core nodes -->
+  <circle cx="1376" cy="796" r="8.5" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.3"/>
+  <text x="1376" y="799.5" text-anchor="middle" font-size="9.2" font-weight="700" fill="#FFFFFF">1</text>
+  <circle cx="1434" cy="793" r="8.5" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.3"/>
+  <text x="1434" y="796.5" text-anchor="middle" font-size="9.2" font-weight="700" fill="#FFFFFF">2</text>
+  <circle cx="1396" cy="818" r="8.5" fill="#D97706" stroke="#FFFFFF" stroke-width="1.3"/>
+  <text x="1396" y="821.5" text-anchor="middle" font-size="9.2" font-weight="700" fill="#FFFFFF">3</text>
+  <circle cx="1454" cy="817" r="8.5" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1.3"/>
+  <text x="1454" y="820.5" text-anchor="middle" font-size="9.2" font-weight="700" fill="#FFFFFF">4</text>
+  <!-- Right summary text inside graph box -->
+  <text x="1507" y="801" text-anchor="middle" font-size="9.0" font-weight="700" fill="#0F766E">Distinct</text>
+  <text x="1507" y="813" text-anchor="middle" font-size="9.0" font-weight="700" fill="#0F766E">Programs</text>
+  <text x="1507" y="824" text-anchor="middle" font-size="8.2" fill="#64748B">(low cos sim)</text>
 </svg>
