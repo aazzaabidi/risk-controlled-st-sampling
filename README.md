@@ -24,6 +24,8 @@ risk-controlled-st-sampling/
 ├── configs/phase0_protocol.yaml     # Frozen protocol constants
 ├── docs/                            # Phase 0 Go/No-Go protocol & HEST-1k dataset guide
 ├── manifests/                       # Frozen HEST v1.3.0 Kidney ccRCC (24 pts) & Breast IDC (31+5 pts) manifests
+├── notebooks/
+│   └── kaggle_hest1k_experiments.ipynb  # Ready-to-import Kaggle GPU notebook (Tracks 1 & 2 + Stage 5 audit)
 ├── paper/                           # LaTeX journal draft, vector Figure 1 PDF, Appendix proofs & verified BibTeX
 ├── src/rcst/
 │   ├── archetype_ensemble.py        # M-head softmax ensemble + OOF logistic presence calibrator P^+_{i,a}
@@ -37,6 +39,7 @@ risk-controlled-st-sampling/
 │   ├── crc.py / splits.py           # Fixed-budget CRC, patient-disjoint Train/Cal/Test & LOCO splits
 │   └── data/                        # Synthetic multi-cohort generator & HEST-1k metadata/AnnData adapter
 ├── scripts/
+│   ├── run_hest_real_experiments.py # Real HEST-1k streaming GPU encoder + Tracks 1/2 + LOCO + LaTeX tables
 │   ├── run_adaptive_benchmark.py    # Run finalized 5-stage Adaptive Sampling + RCPS/CRC + Explainability audit
 │   ├── generate_method_figure.py    # Regenerate aligned 5-stage vector PDF figure (paper/figures/fig1_method.pdf)
 │   ├── run_phase0_pilot.py          # Run Phase 0 geometry, ILP gap, and baseline feasibility pilot
