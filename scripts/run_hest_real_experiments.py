@@ -320,6 +320,87 @@ def _log1p_cpm(X: np.ndarray, target_sum: float = 1e4) -> np.ndarray:
     return np.log1p(norm)
 
 
+def _build_ensg_to_symbol_map(
+    st_paths: list[Path],
+) -> dict[str, str]:
+    """Harvest Ensembl-ID -> uppercase HGNC gene symbol mappings directly from cached HEST .h5ad files."""
+    import anndata as ad
+
+    ensg_to_sym: dict[str, str] = {}
+    sym_col_cands = ("gene_symbols", "gene_symbol", "symbol", "gene_name", "feature_name", "hgnc_symbol")
+    ensg_col_cands = ("gene_ids", "ensembl_id", "ensembl_gene_id", "gene_id", "ensembl")
+
+    for st_p in st_paths:
+        adata = ad.read_h5ad(str(st_p), backed="r")
+        vnames = [str(v).strip() for v in adata.var_names]
+        vdf = adata.var.copy()
+        adata.file.close()
+
+        n = len(vnames)
+        if n == 0:
+            continue
+        vnames_are_ensg = sum(v.upper().startswith("ENSG") for v in vnames[: min(n, 200)]) > 0.5 * min(n, 200)
+
+        if not vnames_are_ensg:
+            # var_names are symbols; look for any Ensembl ID column in adata.var
+            ensg_col = next((c for c in ensg_col_cands if c in vdf.columns), None)
+            if ensg_col is None:
+                for c in vdf.columns:
+                    sample_vals = [str(x).strip().upper() for x in vdf[c].iloc[: min(n, 200)]]
+                    if sum(x.startswith("ENSG") for x in sample_vals) > 0.5 * len(sample_vals):
+                        ensg_col = c
+                        break
+            if ensg_col is not None:
+                for sym, eid in zip(vnames, vdf[ensg_col].astype(str)):
+                    eid_clean = eid.strip().upper().split(".")[0]
+                    sym_clean = sym.strip().upper()
+                    if eid_clean.startswith("ENSG") and sym_clean and not sym_clean.startswith("ENSG"):
+                        ensg_to_sym.setdefault(eid_clean, sym_clean)
+        else:
+            # var_names are Ensembl IDs; look for a symbol column in adata.var
+            sym_col = next((c for c in sym_col_cands if c in vdf.columns), None)
+            if sym_col is not None:
+                for eid, sym in zip(vnames, vdf[sym_col].astype(str)):
+                    eid_clean = eid.strip().upper().split(".")[0]
+                    sym_clean = sym.strip().upper()
+                    if eid_clean.startswith("ENSG") and sym_clean and sym_clean not in ("NAN", "NONE") and not sym_clean.startswith("ENSG"):
+                        ensg_to_sym.setdefault(eid_clean, sym_clean)
+
+    return ensg_to_sym
+
+
+def _canonical_gene_col_map(
+    adata: Any,
+    ensg_to_sym: dict[str, str],
+) -> dict[str, int]:
+    """Map canonical uppercase HGNC symbols -> column index in adata.X (handling Ensembl IDs & case)."""
+    vnames = [str(v).strip() for v in adata.var_names]
+    n = len(vnames)
+    if n == 0:
+        return {}
+    vnames_are_ensg = sum(v.upper().startswith("ENSG") for v in vnames[: min(n, 200)]) > 0.5 * min(n, 200)
+
+    sym_col_cands = ("gene_symbols", "gene_symbol", "symbol", "gene_name", "feature_name", "hgnc_symbol")
+    col_map: dict[str, int] = {}
+
+    if vnames_are_ensg:
+        sym_col = next((c for c in sym_col_cands if c in adata.var.columns), None)
+        if sym_col is not None:
+            raw_syms = [str(x).strip().upper() for x in adata.var[sym_col].astype(str)]
+        else:
+            raw_syms = [ensg_to_sym.get(v.upper().split(".")[0], "") for v in vnames]
+        for j, sym in enumerate(raw_syms):
+            if sym and sym not in ("NAN", "NONE") and sym not in col_map:
+                col_map[sym] = j
+    else:
+        for j, v in enumerate(vnames):
+            sym = v.upper()
+            if sym and sym not in col_map:
+                col_map[sym] = j
+
+    return col_map
+
+
 def load_track_patients_from_cache(
     manifest_rows: list[dict[str, str]],
     data_dir: Path,
@@ -328,29 +409,58 @@ def load_track_patients_from_cache(
     train_patient_ids_for_gene_selection: set[str] | None = None,
     pca_embed_dim: int = 128,
 ) -> tuple[list[PatientData], list[str], dict[str, str]]:
-    """Load cached `.h5ad` + `.npz` slides, align barcodes, select top genes, and group by canonical patient."""
+    """Load cached `.h5ad` + `.npz` slides, harmonize gene IDs, align barcodes, select top genes, and group by patient."""
     import anndata as ad
 
-    # First pass: verify files & collect common genes across slides
-    valid_rows: list[dict[str, str]] = []
-    common_genes: set[str] | None = None
+    # Pass 0: collect existing cached slides & harvest Ensembl -> HGNC symbol map (critical for ST-Net + Visium!)
+    cached_rows: list[dict[str, str]] = []
+    st_paths: list[Path] = []
     for row in manifest_rows:
         sid = row["id"].strip()
         st_p = data_dir / "st" / f"{sid}.h5ad"
         npz_p = feat_dir / f"{sid}.npz"
-        if not st_p.exists() or not npz_p.exists():
-            continue
+        if st_p.exists() and npz_p.exists():
+            cached_rows.append(row)
+            st_paths.append(st_p)
+
+    if not cached_rows:
+        raise RuntimeError(f"No cached .h5ad/.npz pairs found under {data_dir} and {feat_dir}.")
+
+    ensg_to_sym = _build_ensg_to_symbol_map(st_paths)
+    if ensg_to_sym:
+        print(f"[Load] Built Ensembl->HGNC symbol map with {len(ensg_to_sym)} genes from cached slides.")
+
+    # First pass: harmonize gene names & intersect common genes across slides
+    valid_rows: list[dict[str, str]] = []
+    col_maps: dict[str, dict[str, int]] = {}
+    common_genes: set[str] | None = None
+    for row in cached_rows:
+        sid = row["id"].strip()
+        st_p = data_dir / "st" / f"{sid}.h5ad"
         adata = ad.read_h5ad(str(st_p), backed="r")
-        gset = set(str(g) for g in adata.var_names)
+        cmap = _canonical_gene_col_map(adata, ensg_to_sym)
+        sample_raw = [str(v) for v in list(adata.var_names[:5])]
         adata.file.close()
-        common_genes = gset if common_genes is None else (common_genes & gset)
+        gset = set(cmap.keys())
+        new_common = gset if common_genes is None else (common_genes & gset)
+        if not new_common:
+            print(
+                f"  [WARN] Slide {sid} ({row.get('cohort_id', '')}) dropped intersection to 0 "
+                f"(n_canon={len(gset)}, raw_var_names[:5]={sample_raw}); skipping slide."
+            )
+            continue
+        common_genes = new_common
+        col_maps[sid] = cmap
         valid_rows.append(row)
 
     if not valid_rows or not common_genes:
-        raise RuntimeError(f"No valid cached slides found under {data_dir} and {feat_dir}.")
+        raise RuntimeError(
+            f"No valid cached slides with overlapping genes found under {data_dir} and {feat_dir} "
+            f"(cached_rows={len(cached_rows)}, valid_rows={len(valid_rows)}, common_genes={len(common_genes or set())})."
+        )
 
     common_gene_list = sorted(common_genes)
-    print(f"[Load] Valid cached slides: {len(valid_rows)} | Common genes intersection: {len(common_gene_list)}")
+    print(f"[Load] Valid cached slides: {len(valid_rows)}/{len(cached_rows)} | Common genes intersection: {len(common_gene_list)}")
 
     # Second pass: compute variance across training patients (or all if unspecified) to pick top G genes
     gene_sum = np.zeros(len(common_gene_list), dtype=np.float64)
@@ -362,8 +472,11 @@ def load_track_patients_from_cache(
         if train_patient_ids_for_gene_selection is not None and pid not in train_patient_ids_for_gene_selection:
             continue
         sid = row["id"].strip()
-        adata = ad.read_h5ad(str(data_dir / "st" / f"{sid}.h5ad"))[:, common_gene_list]
-        X = adata.X.toarray() if hasattr(adata.X, "toarray") else np.asarray(adata.X)
+        cmap = col_maps[sid]
+        col_idx = [cmap[g] for g in common_gene_list]
+        adata = ad.read_h5ad(str(data_dir / "st" / f"{sid}.h5ad"))
+        X_raw = adata.X[:, col_idx]
+        X = X_raw.toarray() if hasattr(X_raw, "toarray") else np.asarray(X_raw)
         X = _log1p_cpm(np.asarray(X, dtype=np.float64))
         gene_sum += np.sum(X, axis=0)
         gene_sq += np.sum(X**2, axis=0)
@@ -386,8 +499,11 @@ def load_track_patients_from_cache(
         spot_diam = float(row.get("spot_diameter") or 55.0)
         pitch = float(row.get("inter_spot_dist") or 100.0)
 
-        adata = ad.read_h5ad(str(data_dir / "st" / f"{sid}.h5ad"))[:, gene_panel]
-        X = adata.X.toarray() if hasattr(adata.X, "toarray") else np.asarray(adata.X)
+        cmap = col_maps[sid]
+        col_idx = [cmap[g] for g in gene_panel]
+        adata = ad.read_h5ad(str(data_dir / "st" / f"{sid}.h5ad"))
+        X_raw = adata.X[:, col_idx]
+        X = X_raw.toarray() if hasattr(X_raw, "toarray") else np.asarray(X_raw)
         spot_expr = _log1p_cpm(np.asarray(X, dtype=np.float64))
         spot_coords_um = np.asarray(adata.obsm["spatial"], dtype=np.float64) * pixel_size
         qc_pass = (
