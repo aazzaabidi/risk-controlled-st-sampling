@@ -1,5 +1,5 @@
-\section{Discussion and Conclusion}
-\label{sec:conclusion}
+\section{Discussion}
+\label{sec:discussion}
 
 \subsection{Key Findings and Positioning}
 \label{sec:discussion_findings}
@@ -23,8 +23,3 @@ Several boundaries warrant transparent acknowledgment:
   \item \textbf{Retrospective ST capture-region evaluation.} Following standard H\&E--ST benchmarking practice, candidate cores were restricted to the profiled ST capture area so every selected core could be scored against molecular ground truth. Extrapolation to unprofiled full-WSI tissue outside the capture window remains a prospective wet-lab validation problem.
   \item \textbf{Predictor capacity and cellular-level auditing.} To avoid overfitting on $10$--$17$ training patients per split, we used frozen UNI embeddings compressed via training-set PCA with L2-regularized linear softmax ensemble heads. Nonlinear spatial-context heads (e.g., graph or transformer aggregators over tissue neighborhoods) trained on larger cohorts may further improve molecular grounding and narrow the gap to the ST-oracle, and direct quantitative auditing against HEST-1k CellViT nuclear segmentations and prospective wet-lab coring represents a natural next step.
 \end{itemize}
-
-\subsection{Conclusion}
-\label{sec:final_conclusion}
-
-We introduced a unified five-stage computational framework for uncertainty-aware, statistically risk-controlled, and dual-explainable spatial sampling from routine H\&E WSIs. By combining overlapping fine-grid candidate generation, OOF-calibrated core-level ensemble noisy-OR capture, constrained submodular greedy packing, patient-adaptive stopping, offline Hoeffding--Bentkus/CRC calibration with explicit abstention, and decision-native contrastive--genetic explainability, the framework bridges disconnected silos in computational pathology, combinatorial optimization, and trustworthy AI. Validated across multi-cohort human kidney and breast ST datasets, the method delivers strictly controlled missed-archetype risk, consistent $13\%$--$30\%$ core savings over fixed budgets, strong robustness under cohort and platform shift, and transparent biological explanations—providing a principled, reproducible foundation for cost-effective spatial omics experimental design.
