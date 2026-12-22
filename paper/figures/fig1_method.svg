@@ -720,7 +720,7 @@
     <rect x="18" y="694" width="1564" height="156" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
     <path d="M 32 694 H 1568 Q 1582 694 1582 708 V 711 H 18 V 708 Q 18 694 32 694 Z" fill="#6D28D9"/>
   </g>
-  <text x="36" y="732" font-size="15.2" font-weight="700" fill="#0F172A">5. Dual Explainability Output  (H&amp;E-Only Per-Patient Decision Audit)</text>
+  <text x="36" y="732" font-size="15.2" font-weight="700" fill="#0F172A">5. Contrastive &amp; Molecular Explanations  (H&amp;E-Only Per-Patient Decision Audit)</text>
   <text x="1564" y="732" text-anchor="end" font-size="10.6" font-weight="600" fill="#64748B">Audited retrospectively against held-out ST expression</text>
 
   <!-- Sub-card 5A: Attention-Like Contrastive Spatial Attribution -->
