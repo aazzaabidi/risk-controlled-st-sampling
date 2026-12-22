@@ -10,6 +10,7 @@ import numpy as np
 
 from .archetype_ensemble import (
     ArchetypeClassifierEnsemble,
+    CoreCaptureCalibrator,
     PresenceCalibrator,
     estimate_patch_spot_density_nu,
 )
@@ -152,6 +153,7 @@ class FrozenAdaptiveArtifacts:
     archetype_model: ArchetypeModel
     ensemble: ArchetypeClassifierEnsemble
     presence_calibrator: PresenceCalibrator
+    core_capture_calibrator: CoreCaptureCalibrator
     archetype_weights: np.ndarray
 
 
@@ -161,18 +163,20 @@ def fit_frozen_adaptive_artifacts(
     ensemble_size: int = 10,
     seed: int = 42,
 ) -> tuple[FrozenAdaptiveArtifacts, dict[str, Any]]:
-    """Fit archetypes, M-head softmax ensemble, and OOF presence calibrator strictly on train_patients."""
+    """Fit archetypes, M-head softmax ensemble, and OOF presence/core calibrators strictly on train_patients."""
     archetype_model = fit_reference_archetypes(
         train_patients=train_patients,
         n_archetypes=cfg.n_archetypes,
         seed=seed,
     )
 
-    # Patient-level K-fold OOF for calibrated P^+_{i,a}
+    # Patient-level K-fold OOF for calibrated P^+_{i,a} and core-level c^{(m)}_{i,s,a}
     folds = make_patient_kfold_splits(train_patients, n_folds=min(5, len(train_patients)), seed=seed)
     oof_probs: list[np.ndarray] = []
     oof_weights: list[np.ndarray] = []
     oof_present: list[set[int]] = []
+    oof_patch_in_core: list[np.ndarray] = []
+    oof_n_core_arch_spots: list[np.ndarray] = []
     oof_accs: list[float] = []
 
     for f_idx, (tr_fold, val_fold) in enumerate(folds):
@@ -190,6 +194,8 @@ def fit_frozen_adaptive_artifacts(
             oof_probs.append(mem_probs)
             oof_weights.append(geom.w_u)
             oof_present.append(geom.present_archetypes)
+            oof_patch_in_core.append(geom.patch_in_core)
+            oof_n_core_arch_spots.append(geom.n_core_arch_spots)
 
             if s.patch_st_targets is not None:
                 y_true = archetype_model.predict_hard_labels(s.patch_st_targets)
@@ -201,6 +207,15 @@ def fit_frozen_adaptive_artifacts(
         oof_patch_spot_weights=oof_weights,
         oof_true_present_sets=oof_present,
         n_archetypes=cfg.n_archetypes,
+    )
+    core_cap_cal = CoreCaptureCalibrator.fit_oof(
+        oof_member_probs=oof_probs,
+        oof_w_u=oof_weights,
+        oof_patch_in_core=oof_patch_in_core,
+        oof_n_core_arch_spots=oof_n_core_arch_spots,
+        n_archetypes=cfg.n_archetypes,
+        capture_min_spots=cfg.capture_min_spots,
+        seed=seed,
     )
 
     final_ens = ArchetypeClassifierEnsemble(
@@ -216,6 +231,7 @@ def fit_frozen_adaptive_artifacts(
         archetype_model=archetype_model,
         ensemble=final_ens,
         presence_calibrator=presence_cal,
+        core_capture_calibrator=core_cap_cal,
         archetype_weights=omega,
     )
     oof_summary = {
@@ -278,7 +294,9 @@ def run_adaptive_benchmark(
             nu_u = estimate_patch_spot_density_nu(s)
             geom = build_cores_and_ground_truth(s, artifacts.archetype_model, nu_u, cfg)
             mem_probs = artifacts.ensemble.predict_member_probs(s.patch_embeddings)
-            core_cap = compute_core_capture_probs_noisy_or(mem_probs, geom.w_u, geom.patch_in_core)
+            core_cap = artifacts.core_capture_calibrator.predict_core_capture_probs(
+                mem_probs, geom.w_u, geom.patch_in_core
+            )
             pres_probs = artifacts.presence_calibrator.predict_presence_probs(mem_probs, geom.w_u)
             patient_cache.append((s, geom, mem_probs, core_cap, pres_probs))
 

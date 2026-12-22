@@ -23,12 +23,13 @@ Using normalized tumor-spot weights $\widetilde{w}_u$, the spatial coverage obje
 \begin{equation}
   F_i^{\mathrm{spatial}}(S) = \sum_{u \in \mathcal{U}_i} \widetilde{w}_u\,\mathbb{I}\!\left[\sum_{s \in S} H_{i,u,s} > 0\right] \in [0, 1].
 \end{equation}
-For candidate core $s$ with enclosed patches $\mathcal{U}_{i,s} = \{u : H_{i,u,s} = 1\}$, member $m$'s core-level capture probability $c^{(m)}_{i,s,a}$ and the ensemble-averaged set-level noisy-OR capture probability $\overline{C}_{i,a}(S)$ are defined as
+For candidate core $s$ with enclosed patches $\mathcal{U}_{i,s} = \{u : H_{i,u,s} = 1\}$, member $m$'s core-level capture probability $c^{(m)}_{i,s,a}$ is calibrated out-of-fold on training candidate cores against $\mathbb{I}[N_{i,s,a} \ge \tau_{\mathrm{cap}}]$ using the platform-invariant tumor-weighted core archetype fraction $\bar{p}^{(m)}_{i,s,a} = (\sum_{u \in \mathcal{U}_{i,s}} w_u p^{(m)}_{u,a})/(\sum_{u \in \mathcal{U}_{i,s}} w_u)$:
 \begin{equation}
-  c^{(m)}_{i,s,a} = 1 - \prod_{u \in \mathcal{U}_{i,s}} \left(1 - p^{(m)}_{u,a}\right)^{w_u},
+  c^{(m)}_{i,s,a} = \sigma\!\left(\eta^{\mathrm{core}}_{a,0} + \eta^{\mathrm{core}}_{a,1}\log\!\left(1 + 10\,\bar{p}^{(m)}_{i,s,a}\right)\right),
   \qquad
-  \overline{C}_{i,a}(S) = \frac{1}{M}\sum_{m=1}^{M}\left[1 - \prod_{s \in S}\left(1 - c^{(m)}_{i,s,a}\right)\right].
+  \overline{C}_{i,a}(S) = \frac{1}{M}\sum_{m=1}^{M}\left[1 - \prod_{s \in S}\left(1 - c^{(m)}_{i,s,a}\right)\right],
 \end{equation}
+which avoids independence-based probability saturation across spatially correlated spots inside dense Visium cores while preserving monotonicity and submodularity.
 Fusing $\overline{C}_{i,a}(S)$ with predicted presence $P^+_{i,a}$ and prespecified archetype weights $\omega_a > 0$ (defining $Z_i = \sum_{a=1}^{A} \omega_a P^+_{i,a}$) yields the molecular capture objective and adaptive stopping gauge:
 \begin{equation}
   F_i^{\mathrm{molecular}}(S) = \widehat{C}_i(S) =

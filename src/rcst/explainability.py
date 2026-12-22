@@ -140,6 +140,7 @@ class ExplainabilityAuditMetrics:
     swap_faithfulness_corr: float
     gene_signature_pearson_mean: float
     gene_signature_spearman_mean: float
+    diff_gene_pearson_mean: float
     diff_marker_topk_recall_mean: float
     mean_offdiag_pred_cosine: float
     mean_offdiag_true_st_cosine: float
@@ -223,14 +224,15 @@ def build_patient_explainability_report(
     use_floor = z_i < cfg.z_epsilon
     mol_weights = (archetype_weights * presence_probs) / z_i if not use_floor else np.zeros(A, dtype=np.float64)
 
-    _, core_mean_probs, core_proj_genes = compute_core_archetype_and_gene_profiles(
+    core_member_probs, core_mean_probs, core_proj_genes = compute_core_archetype_and_gene_profiles(
         member_patch_probs=member_patch_probs,
         geom=geom,
         archetype_model=archetype_model,
     )
-    # Per-core ensemble disagreement: mean over archetypes of Var_m(c^{(m)}_{i,s,a})
-    core_var = np.mean(np.var(core_capture_probs, axis=0), axis=1) if S > 0 else np.zeros(0, dtype=np.float64)
-    core_agreement = np.clip(1.0 - core_var, 0.0, 1.0)
+    # Per-core epistemic disagreement directly on ensemble archetype distributions (non-saturating)
+    core_var = np.mean(np.var(core_member_probs, axis=0), axis=1) if S > 0 else np.zeros(0, dtype=np.float64)
+    core_agreement = np.clip(1.0 - 4.0 * core_var, 0.0, 1.0)
+    min_neighbor_dist_um = 0.5 * cfg.core_diameter_um  # Require distinct nearby regions (r <= d_xz <= 2d)
 
     # Replay greedy state step-by-step to compute exact contrastive advantages against neighbors z in N(x)
     covered_patch = np.zeros(geom.w_tilde.shape[0], dtype=bool)
@@ -266,15 +268,22 @@ def build_patient_explainability_report(
         gx_comb, gx_spat, gx_mol, gx_arch = step_marginal_breakdown(x)
         att_idx, att_w = compute_core_patch_attention(geom, x)
 
-        # Find nearby rejected candidates z in N(x) that were feasible right before step_idx
+        # Find nearby distinct rejected candidates z in N(x) (r <= d_xz <= 2d) that were feasible before step_idx
         neighbors: list[tuple[float, int, float, float, float, np.ndarray]] = []
+        fallback_neighbors: list[tuple[float, int, float, float, float, np.ndarray]] = []
         for z in range(S):
             if z == x or z in sel_set or not feasible[z]:
                 continue
             d_xz = float(dist_mat[x, z])
             if d_xz <= neighbor_radius_um + 1e-9:
                 gz_comb, gz_spat, gz_mol, gz_arch = step_marginal_breakdown(z)
-                neighbors.append((gz_comb, z, d_xz, gz_spat, gz_mol, gz_arch))
+                entry = (gz_comb, z, d_xz, gz_spat, gz_mol, gz_arch)
+                if d_xz >= min_neighbor_dist_um - 1e-9:
+                    neighbors.append(entry)
+                else:
+                    fallback_neighbors.append(entry)
+        if not neighbors:
+            neighbors = fallback_neighbors
 
         # Rank nearby rejected competitors by highest runner-up score (hardest contrastive comparisons)
         neighbors.sort(key=lambda item: (-item[0], item[2], item[1]))
@@ -384,6 +393,7 @@ def audit_cohort_explainability_against_st(
     swap_pred_advantages: list[float] = []
     gene_pearsons: list[float] = []
     gene_spearmans: list[float] = []
+    diff_gene_pearsons: list[float] = []
     diff_marker_recalls: list[float] = []
     pred_offdiag_cosines: list[float] = []
     true_offdiag_cosines: list[float] = []
@@ -474,6 +484,7 @@ def audit_cohort_explainability_against_st(
                 if has_spots[x] and has_spots[z] and k_eff > 0:
                     pred_diff = core_proj_genes[x] - core_proj_genes[z]
                     true_diff = true_core_expr[x] - true_core_expr[z]
+                    diff_gene_pearsons.append(_safe_pearson(pred_diff, true_diff))
                     pred_top = set(int(g) for g in np.argsort(np.abs(pred_diff))[::-1][:k_eff])
                     true_top = set(int(g) for g in np.argsort(np.abs(true_diff))[::-1][:k_eff])
                     diff_marker_recalls.append(len(pred_top & true_top) / float(k_eff))
@@ -485,6 +496,7 @@ def audit_cohort_explainability_against_st(
         swap_faithfulness_corr=_safe_pearson(np.array(swap_pred_advantages), np.array(swap_degradations)),
         gene_signature_pearson_mean=float(np.mean(gene_pearsons)) if gene_pearsons else 0.0,
         gene_signature_spearman_mean=float(np.mean(gene_spearmans)) if gene_spearmans else 0.0,
+        diff_gene_pearson_mean=float(np.mean(diff_gene_pearsons)) if diff_gene_pearsons else 0.0,
         diff_marker_topk_recall_mean=float(np.mean(diff_marker_recalls)) if diff_marker_recalls else 0.0,
         mean_offdiag_pred_cosine=float(np.mean(pred_offdiag_cosines)) if pred_offdiag_cosines else 0.0,
         mean_offdiag_true_st_cosine=float(np.mean(true_offdiag_cosines)) if true_offdiag_cosines else 0.0,

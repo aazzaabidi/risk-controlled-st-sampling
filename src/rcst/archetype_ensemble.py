@@ -289,6 +289,129 @@ class PresenceCalibrator:
         return np.clip(out, 0.0, 1.0)
 
 
+@dataclass
+class CoreCaptureCalibrator:
+    """OOF-calibrated 1D logistic core-level capture predictor c^{(m)}_{i,s,a} in [0, 1].
+
+    Replaces the uncalibrated independent-patch noisy-OR product inside a physical core,
+    which otherwise saturates to ~0.99 at k=1 on dense 10x Visium slides (~80 correlated
+    spots/core). Uses the platform-invariant tumor-weighted core archetype fraction
+    p_bar^{(m)}_{i,s,a} = (sum_{u in U_{i,s}} w_u p^{(m)}_{u,a}) / (sum_{u in U_{i,s}} w_u)
+    so calibration transfers cleanly across 200 um Legacy ST and 100 um Visium.
+    """
+
+    n_archetypes: int
+    eta0: np.ndarray              # (A,) intercept
+    eta1: np.ndarray              # (A,) slope (nonnegative)
+    constant_prob: np.ndarray     # (A,) fallback prob
+    is_constant: np.ndarray       # (A,) bool
+
+    @staticmethod
+    def _core_archetype_fraction(
+        member_probs: np.ndarray,
+        w_u: np.ndarray,
+        patch_in_core: np.ndarray,
+    ) -> np.ndarray:
+        """Return tumor-weighted core archetype fraction p_bar^{(m)}_{i,s,a} of shape (M, S, A)."""
+        M, _, A = member_probs.shape
+        S = patch_in_core.shape[1]
+        if S == 0:
+            return np.zeros((M, 0, A), dtype=np.float64)
+        H = patch_in_core.astype(np.float64)  # (U, S)
+        pw = w_u[:, None] * H                 # (U, S)
+        denom = np.sum(pw, axis=0, keepdims=True)
+        counts = np.maximum(np.sum(H, axis=0, keepdims=True), 1.0)
+        norm_w = np.where(denom > 1e-12, pw / np.maximum(denom, 1e-12), H / counts)
+        return np.einsum("mua,us->msa", member_probs, norm_w)
+
+    @classmethod
+    def fit_oof(
+        cls,
+        oof_member_probs: Sequence[np.ndarray],
+        oof_w_u: Sequence[np.ndarray],
+        oof_patch_in_core: Sequence[np.ndarray],
+        oof_n_core_arch_spots: Sequence[np.ndarray],
+        n_archetypes: int,
+        capture_min_spots: int = 1,
+        l2_reg: float = 1.0,
+        max_cores: int = 6000,
+        seed: int = 42,
+    ) -> "CoreCaptureCalibrator":
+        """Fit per-archetype core capture calibrator strictly on OOF training cores."""
+        feats_blocks = []
+        y_blocks = []
+        for mem_p, w_u, H, n_spots in zip(
+            oof_member_probs, oof_w_u, oof_patch_in_core, oof_n_core_arch_spots
+        ):
+            if H.shape[1] == 0:
+                continue
+            p_bar = cls._core_archetype_fraction(mem_p, w_u, H)  # (M, S, A)
+            # Mean feature across ensemble members per core: log(1 + 10 * p_bar)
+            feat = np.mean(np.log1p(10.0 * np.clip(p_bar, 0.0, 1.0)), axis=0)  # (S, A)
+            y_bin = (n_spots >= capture_min_spots).astype(np.float64)           # (S, A)
+            feats_blocks.append(feat)
+            y_blocks.append(y_bin)
+
+        eta0 = np.zeros(n_archetypes, dtype=np.float64)
+        eta1 = np.zeros(n_archetypes, dtype=np.float64)
+        const_p = np.full(n_archetypes, 0.5, dtype=np.float64)
+        is_const = np.ones(n_archetypes, dtype=bool)
+
+        if not feats_blocks:
+            return cls(n_archetypes, eta0, eta1, const_p, is_const)
+
+        X_all = np.vstack(feats_blocks)  # (N_cores, A)
+        Y_all = np.vstack(y_blocks)      # (N_cores, A)
+        if X_all.shape[0] > max_cores:
+            rng = np.random.default_rng(seed)
+            idx = rng.choice(X_all.shape[0], size=max_cores, replace=False)
+            X_all = X_all[idx]
+            Y_all = Y_all[idx]
+
+        n_c = X_all.shape[0]
+        for a in range(n_archetypes):
+            xa = X_all[:, a]
+            ya = Y_all[:, a]
+            pos = float(np.sum(ya))
+            if pos <= 0.0 or pos >= n_c or float(np.std(xa)) < 1e-8:
+                is_const[a] = True
+                const_p[a] = (pos + 0.5) / (n_c + 1.0)
+            else:
+                e0, e1 = PresenceCalibrator._fit_1d_logistic_l2(xa, ya, l2_reg=l2_reg)
+                eta0[a] = e0
+                eta1[a] = e1
+                const_p[a] = pos / max(n_c, 1)
+                is_const[a] = False
+
+        return cls(
+            n_archetypes=n_archetypes,
+            eta0=eta0,
+            eta1=eta1,
+            constant_prob=const_p,
+            is_constant=is_const,
+        )
+
+    def predict_core_capture_probs(
+        self,
+        member_probs: np.ndarray,
+        w_u: np.ndarray,
+        patch_in_core: np.ndarray,
+    ) -> np.ndarray:
+        """Predict calibrated core capture probabilities c^{(m)}_{i,s,a} of shape (M, S, A)."""
+        p_bar = self._core_archetype_fraction(member_probs, w_u, patch_in_core)  # (M, S, A)
+        M, S, A = p_bar.shape
+        if S == 0:
+            return np.zeros((M, 0, A), dtype=np.float64)
+        log_feat = np.log1p(10.0 * np.clip(p_bar, 0.0, 1.0))
+        out = np.zeros((M, S, A), dtype=np.float64)
+        for a in range(self.n_archetypes):
+            if self.is_constant[a]:
+                out[:, :, a] = self.constant_prob[a]
+            else:
+                out[:, :, a] = _sigmoid(self.eta0[a] + self.eta1[a] * log_feat[:, :, a])
+        return np.clip(out, 0.0, 1.0)
+
+
 def estimate_patch_spot_density_nu(slide: SlideData) -> np.ndarray:
     """Estimate expected number of ST spots represented by each patch nu_u.
 

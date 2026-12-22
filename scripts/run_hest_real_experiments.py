@@ -665,7 +665,9 @@ def evaluate_explicit_split(
             nu_u = estimate_patch_spot_density_nu(s)
             geom = build_cores_and_ground_truth(s, artifacts.archetype_model, nu_u, cfg)
             mem_probs = artifacts.ensemble.predict_member_probs(s.patch_embeddings)
-            core_cap = compute_core_capture_probs_noisy_or(mem_probs, geom.w_u, geom.patch_in_core)
+            core_cap = artifacts.core_capture_calibrator.predict_core_capture_probs(
+                mem_probs, geom.w_u, geom.patch_in_core
+            )
             pres_probs = artifacts.presence_calibrator.predict_presence_probs(mem_probs, geom.w_u)
             cache.append((s, geom, mem_probs, core_cap, pres_probs))
 
@@ -748,9 +750,10 @@ def evaluate_explicit_split(
 
         for audit_m in ("7_combined_adaptive", "4_morphology_diversity"):
             res_m = results_by_method[audit_m]
-            theta_star = res_m["adaptive_hoeffding_bentkus_rcps"]["calibrated_theta"]
+            # Audit explainability at the deployed adaptive Marginal CRC threshold (compact core set)
+            theta_star = res_m["adaptive_marginal_crc"]["calibrated_theta"]
             if theta_star is None:
-                theta_star = res_m["adaptive_marginal_crc"]["calibrated_theta"]
+                theta_star = res_m["adaptive_hoeffding_bentkus_rcps"]["calibrated_theta"]
             if theta_star is None:
                 theta_star = 1.0
             sel_per_pt = [
@@ -858,6 +861,114 @@ def export_latex_results_table(report: dict[str, Any], title: str, label: str) -
     return "\n".join(lines)
 
 
+def export_multiseed_latex_table(reports: Sequence[dict[str, Any]], title: str, label: str) -> str:
+    """Aggregate multiple patient-disjoint split seeds into a mean +/- std LaTeX table."""
+    def _mean_std(vals: list[float | None], d: int = 3) -> str:
+        clean = [float(v) for v in vals if v is not None]
+        if not clean:
+            return r"\text{Abstain}"
+        if len(clean) == 1:
+            return f"{clean[0]:.{d}f}"
+        return f"${np.mean(clean):.{d}f} \\pm {np.std(clean):.{d}f}$"
+
+    pretty = {
+        "1_random_feasible": "Random feasible",
+        "2_top_purity": "Top-purity",
+        "3_farthest_point_spatial": "Farthest-point spatial",
+        "4_morphology_diversity": "Morphology diversity (S2-omics-style)",
+        "5_spatial_only_lam1": r"Spatial-only ($\lambda=1$)",
+        "6_molecular_only_lam0": r"Molecular-only ($\lambda=0$)",
+        "7_combined_adaptive": r"\textbf{Combined adaptive (Proposed)}",
+        "8_st_oracle": "ST-Oracle (ceiling)",
+    }
+    methods = list(reports[0]["results_by_method"].keys())
+    lines = [
+        r"\begin{table}[t]",
+        r"\centering",
+        f"\\caption{{{title}}}",
+        f"\\label{{{label}}}",
+        r"\footnotesize",
+        r"\setlength{\tabcolsep}{4pt}",
+        r"\resizebox{\linewidth}{!}{%",
+        r"\begin{tabular}{lcccccc}",
+        r"\toprule",
+        r"\textbf{Method} & \textbf{$L@B{=}2$} & \textbf{$L@B{=}4$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed $B$} & \textbf{HB Cores} \\",
+        r"\midrule",
+    ]
+    for m in methods:
+        b2 = [r["results_by_method"][m]["test_loss_at_B2"] for r in reports]
+        b4 = [r["results_by_method"][m]["test_loss_at_B4"] for r in reports]
+        crc_r = [r["results_by_method"][m]["adaptive_marginal_crc"]["realized_test_risk"] for r in reports]
+        crc_b = [r["results_by_method"][m]["adaptive_marginal_crc"]["mean_cores_selected"] for r in reports]
+        fix_b = [r["results_by_method"][m]["fixed_budget_crc"]["calibrated_B"] for r in reports]
+        hb_b = [r["results_by_method"][m]["adaptive_hoeffding_bentkus_rcps"]["mean_cores_selected"] for r in reports]
+        lines.append(
+            f"{pretty.get(m, m)} & {_mean_std(b2)} & {_mean_std(b4)} & "
+            f"{_mean_std(crc_r)} & {_mean_std(crc_b, 2)} & {_mean_std(fix_b, 2)} & {_mean_std(hb_b, 2)} \\\\"
+        )
+    lines += [r"\bottomrule", r"\end{tabular}%", r"}", r"\end{table}", ""]
+    return "\n".join(lines)
+
+
+def run_ablation_suite(
+    train_patients: Sequence[PatientData],
+    cal_patients: Sequence[PatientData],
+    test_patients: Sequence[PatientData],
+    gene_panel: Sequence[str],
+    base_cfg: AdaptiveCoreConfig,
+    seed: int = 42,
+) -> tuple[dict[str, Any], str]:
+    """Run Section 4.5 ablations: lambda, ensemble size M, archetype count A, and capture threshold."""
+    ablations: dict[str, Any] = {}
+    rows_tex = [
+        r"\begin{table}[t]",
+        r"\centering",
+        r"\caption{Ablation study on objective trade-off ($\lambda$), ensemble size ($M$), archetype count ($A$), and capture threshold ($\tau_{\mathrm{cap}}$).}",
+        r"\label{tab:ablations}",
+        r"\footnotesize",
+        r"\setlength{\tabcolsep}{5pt}",
+        r"\resizebox{\linewidth}{!}{%",
+        r"\begin{tabular}{lccccc}",
+        r"\toprule",
+        r"\textbf{Setting} & \textbf{$L@B{=}2$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed $B$} & \textbf{Gene $r$} \\",
+        r"\midrule",
+    ]
+
+    def _run_one(name: str, cfg: AdaptiveCoreConfig, ens_m: int) -> None:
+        rep = evaluate_explicit_split(
+            train_patients, cal_patients, test_patients, gene_panel, cfg, ensemble_size=ens_m, seed=seed
+        )
+        m_res = rep["results_by_method"]["7_combined_adaptive"]
+        ex = rep["explainability_audit"].get("7_combined_adaptive", {})
+        ablations[name] = {"metrics": m_res, "explainability": ex}
+
+        def _f(v, d=3):
+            return r"\text{Abstain}" if v is None else (f"{v:.{d}f}" if isinstance(v, float) else str(v))
+
+        rows_tex.append(
+            f"{name} & {_f(m_res['test_loss_at_B2'])} & "
+            f"{_f(m_res['adaptive_marginal_crc']['realized_test_risk'])} & "
+            f"{_f(m_res['adaptive_marginal_crc']['mean_cores_selected'], 2)} & "
+            f"{_f(m_res['fixed_budget_crc']['calibrated_B'], 0)} & "
+            f"{_f(ex.get('gene_signature_pearson_mean'))} \\\\"
+        )
+
+    for lam in (0.0, 0.25, 0.5, 0.75, 1.0):
+        _run_one(f"$\\lambda = {lam:.2f}$ ($M=10, A=6$)", AdaptiveCoreConfig(**{**asdict(base_cfg), "lambda_spatial": lam}), 10)
+    rows_tex.append(r"\midrule")
+    for m_sz in (1, 5, 10, 20):
+        _run_one(f"Ensemble $M = {m_sz}$ ($\\lambda=0.25$)", base_cfg, m_sz)
+    rows_tex.append(r"\midrule")
+    for a_cnt in (4, 6, 8):
+        _run_one(f"Archetypes $A = {a_cnt}$", AdaptiveCoreConfig(**{**asdict(base_cfg), "n_archetypes": a_cnt}), 10)
+    rows_tex.append(r"\midrule")
+    for cap_min in (1, 3):
+        _run_one(f"Capture $\\tau_{{\\mathrm{{cap}}}} = {cap_min}$ spots", AdaptiveCoreConfig(**{**asdict(base_cfg), "capture_min_spots": cap_min}), 10)
+
+    rows_tex += [r"\bottomrule", r"\end{tabular}%", r"}", r"\end{table}", ""]
+    return ablations, "\n".join(rows_tex)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run real HEST-1k 5-stage GPU experiments (Tracks 1 & 2).")
     parser.add_argument("--track", choices=("ccrcc", "idc"), required=True, help="Track 1 (ccrcc) or Track 2 (idc).")
@@ -872,7 +983,9 @@ def main() -> None:
     parser.add_argument("--n-archetypes", type=int, default=6, help="Number of reference molecular archetypes A.")
     parser.add_argument("--n-genes", type=int, default=250, help="Number of spatially variable genes G.")
     parser.add_argument("--ensemble-size", type=int, default=10, help="Number of softmax ensemble heads M.")
-    parser.add_argument("--seeds", type=int, nargs="+", default=[42, 43, 44], help="Patient-disjoint split seeds.")
+    parser.add_argument("--capture-min-spots", type=int, default=1, help="Minimum ST spots inside selected cores to capture an archetype.")
+    parser.add_argument("--seeds", type=int, nargs="+", default=[42, 43, 44, 45, 46], help="Patient-disjoint split seeds.")
+    parser.add_argument("--run-ablations", action="store_true", help="Also run Section 4.5 ablation suite (lambda, M, A, tau_cap).")
     parser.add_argument("--max-slides", type=int, default=None, help="Optional cap for fast smoke tests.")
     parser.add_argument("--skip-extract", action="store_true", help="Skip download/extraction if features are already cached.")
     parser.add_argument("--keep-raw-patches", action="store_true", help="Do not delete raw patches/*.h5 after encoding.")
@@ -907,6 +1020,7 @@ def main() -> None:
         tau_coverage=0.50,
         b_max=8,
         n_archetypes=args.n_archetypes,
+        capture_min_spots=args.capture_min_spots,
         lambda_spatial=args.lambda_spatial,
         alpha=args.alpha,
         delta=args.delta,
@@ -931,6 +1045,8 @@ def main() -> None:
     if args.track == "ccrcc":
         # Track 1: Multi-seed patient-disjoint Train / Cal / Test across 24 unique patients
         seed_reports: dict[str, Any] = {}
+        rep_list: list[dict[str, Any]] = []
+        ablation_out: dict[str, Any] | None = None
         for sd in args.seeds:
             rng = np.random.default_rng(sd)
             perm = [patients[int(i)] for i in rng.permutation(len(patients))]
@@ -946,15 +1062,27 @@ def main() -> None:
                 seed=sd,
             )
             seed_reports[f"seed_{sd}"] = rep
-            if sd == args.seeds[0]:
-                latex_blocks.append(
-                    export_latex_results_table(
-                        rep,
-                        title=f"Track 1 (Kidney ccRCC, {args.encoder.upper()}, seed {sd}) locked-test comparison.",
-                        label="tab:results_ccrcc",
-                    )
+            rep_list.append(rep)
+            if args.run_ablations and sd == args.seeds[0]:
+                ablation_out, ab_tex = run_ablation_suite(
+                    perm[:n_tr], perm[n_tr : n_tr + n_cal], perm[n_tr + n_cal :], gene_panel, cfg, seed=sd
                 )
-        final_out = {"track": "ccrcc", "encoder": args.encoder, "config": asdict(cfg), "runs": seed_reports}
+                (out_dir / "ablation_tables.tex").write_text(ab_tex, encoding="utf-8")
+
+        latex_blocks.append(
+            export_multiseed_latex_table(
+                rep_list,
+                title=f"Track 1 (Kidney ccRCC, {args.encoder.upper()}, mean $\\pm$ std over {len(rep_list)} patient-disjoint splits).",
+                label="tab:results_ccrcc",
+            )
+        )
+        final_out = {
+            "track": "ccrcc",
+            "encoder": args.encoder,
+            "config": asdict(cfg),
+            "runs": seed_reports,
+            "ablations": ablation_out,
+        }
         (out_dir / "track1_ccrcc_results.json").write_text(json.dumps(final_out, indent=2), encoding="utf-8")
     else:
         # Track 2: Internal Breast IDC (ST-Net + HER2ST, 31 pts) + LOCO + External Visium (5 pts)
@@ -963,24 +1091,41 @@ def main() -> None:
         stnet_pts = [p for p in internal_pts if "STNet" in p.cohort_id]
         her2_pts = [p for p in internal_pts if "HER2ST" in p.cohort_id]
 
-        # 2A. Internal patient-disjoint Train/Cal/Test (31 unique patients -> e.g. 12 / 11 / 8)
-        rng = np.random.default_rng(args.seeds[0])
-        perm = [internal_pts[int(i)] for i in rng.permutation(len(internal_pts))]
-        n_tr = max(2, int(round(0.40 * len(perm))))
-        n_cal = max(2, int(round(0.35 * len(perm))))
-        internal_rep = evaluate_explicit_split(
-            train_patients=perm[:n_tr],
-            cal_patients=perm[n_tr : n_tr + n_cal],
-            test_patients=perm[n_tr + n_cal :],
-            gene_panel=gene_panel,
-            cfg=cfg,
-            ensemble_size=args.ensemble_size,
-            seed=args.seeds[0],
-        )
+        # 2A. Internal patient-disjoint Train/Cal/Test (31 unique patients -> e.g. 12 / 11 / 8) across seeds
+        internal_reps: list[dict[str, Any]] = []
+        internal_by_seed: dict[str, Any] = {}
+        ablation_out = None
+        perm0: list[PatientData] = []
+        for sd in args.seeds:
+            rng = np.random.default_rng(sd)
+            perm = [internal_pts[int(i)] for i in rng.permutation(len(internal_pts))]
+            if sd == args.seeds[0]:
+                perm0 = perm
+            n_tr = max(2, int(round(0.40 * len(perm))))
+            n_cal = max(2, int(round(0.35 * len(perm))))
+            rep_i = evaluate_explicit_split(
+                train_patients=perm[:n_tr],
+                cal_patients=perm[n_tr : n_tr + n_cal],
+                test_patients=perm[n_tr + n_cal :],
+                gene_panel=gene_panel,
+                cfg=cfg,
+                ensemble_size=args.ensemble_size,
+                seed=sd,
+            )
+            internal_reps.append(rep_i)
+            internal_by_seed[f"seed_{sd}"] = rep_i
+            if args.run_ablations and sd == args.seeds[0]:
+                ablation_out, ab_tex = run_ablation_suite(
+                    perm[:n_tr], perm[n_tr : n_tr + n_cal], perm[n_tr + n_cal :], gene_panel, cfg, seed=sd
+                )
+                (out_dir / "ablation_tables.tex").write_text(ab_tex, encoding="utf-8")
+
+        internal_rep = internal_reps[0]
+        perm = perm0
         latex_blocks.append(
-            export_latex_results_table(
-                internal_rep,
-                title=f"Track 2 (Breast IDC Internal, {args.encoder.upper()}) locked-test comparison.",
+            export_multiseed_latex_table(
+                internal_reps,
+                title=f"Track 2 (Breast IDC Internal, {args.encoder.upper()}, mean $\\pm$ std over {len(internal_reps)} patient-disjoint splits).",
                 label="tab:results_idc_internal",
             )
         )
@@ -1032,8 +1177,10 @@ def main() -> None:
             "encoder": args.encoder,
             "config": asdict(cfg),
             "internal_split": internal_rep,
+            "internal_runs": internal_by_seed,
             "loco_stnet_to_her2st": loco_rep,
             "external_legacy_to_visium": ext_rep,
+            "ablations": ablation_out,
         }
         (out_dir / "track2_idc_results.json").write_text(json.dumps(final_out, indent=2), encoding="utf-8")
 

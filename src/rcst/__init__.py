@@ -1,7 +1,11 @@
 """Risk-Controlled Spatial Sampling from H&E Slides."""
 
 from .adaptive_pipeline import run_adaptive_benchmark
-from .archetype_ensemble import ArchetypeClassifierEnsemble, PresenceCalibrator
+from .archetype_ensemble import (
+    ArchetypeClassifierEnsemble,
+    CoreCaptureCalibrator,
+    PresenceCalibrator,
+)
 from .config import ProtocolConfig
 from .explainability import (
     ContrastiveNeighborExplanation,
@@ -48,6 +52,7 @@ __all__ = [
     "CRCResult",
     "AdaptiveCalibrationResult",
     "ArchetypeClassifierEnsemble",
+    "CoreCaptureCalibrator",
     "PresenceCalibrator",
     "build_cores_and_ground_truth",
     "compute_core_capture_probs_noisy_or",
