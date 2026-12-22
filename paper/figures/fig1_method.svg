@@ -721,7 +721,7 @@
     <path d="M 32 694 H 1568 Q 1582 694 1582 708 V 711 H 18 V 708 Q 18 694 32 694 Z" fill="#6D28D9"/>
   </g>
   <text x="36" y="732" font-size="15.2" font-weight="700" fill="#0F172A">5. Dual Explainability Output  (H&amp;E-Only Per-Patient Decision Audit)</text>
-  <text x="1564" y="732" text-anchor="end" font-size="10.6" font-weight="600" fill="#64748B">Audited retrospectively against ground-truth ST expression &amp; CellViT nuclear profiles</text>
+  <text x="1564" y="732" text-anchor="end" font-size="10.6" font-weight="600" fill="#64748B">Audited retrospectively against held-out ST expression</text>
 
   <!-- Sub-card 5A: Attention-Like Contrastive Spatial Attribution -->
   <rect x="34" y="742" width="752" height="96" rx="10" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.4"/>

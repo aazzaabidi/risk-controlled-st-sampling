@@ -27,7 +27,7 @@ Molecular model & Frozen UNI embeddings \cite{chen2024uni}, $M = 10$ softmax hea
 Ground-truth ST events & Presence $\tau_{\mathrm{pres}} = \max(5, \lceil 0.01 N_{\mathrm{QC}} \rceil)$; capture $\sum_{s\in S} N_{i,s,a} > 0$; $A_{\min} = 1$ \\
 Objective \& stopping & $\lambda \in [0, 1]$ (default $0.25$), $\omega_a = 1$, $\epsilon = 10^{-3}$, $\Theta = \{0, 0.02, \dots, 1\}$ \\
 Statistical calibration & Target risk $\alpha \in \{0.15, 0.20\}$, confidence $1 - \delta = 0.90$ ($\delta = 0.10$); Hoeffding--Bentkus RCPS \& marginal CRC \\
-Explainability audit & Contrastive neighborhood $\mathcal{N}(x)$ within $2d$; top-$20$ markers $\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$; ST \& CellViT grounding \\
+Explainability audit & Contrastive neighborhood $\mathcal{N}(x)$ ($r \le d_{xz} \le 2d$); top-$20$ markers $\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$; ST grounding \\
 \bottomrule
 \end{tabular}%
 }
@@ -61,12 +61,12 @@ All metrics are aggregated at the patient level across eligible test patients ($
 \subsection{Quantitative Explainability Evaluation}
 \label{sec:exp_explainability}
 
-To evaluate our dual explainability outputs (Section~\ref{sec:explainability}) objectively rather than through anecdotal visual overlays alone, we measure four quantitative criteria grounded against held-out ST expression and HEST-1k CellViT nuclear annotations:
+To evaluate our dual explainability outputs (Section~\ref{sec:explainability}) objectively rather than through anecdotal visual overlays alone, we measure four quantitative criteria grounded against held-out ST expression:
 \begin{enumerate}
-  \item \textbf{Contrastive faithfulness (swap test):} For each selected core $x \in S_i(\widehat{\theta}_\delta)$ and its highest-scoring rejected neighbor $z \in \mathcal{N}(x)$ within distance $2d$, we replace $x$ with $z$ and measure the resulting change in ground-truth ST missed-archetype loss. Faithful attributions should exhibit positive correlation between predicted margin advantage $\Delta_i(x \mid S_{i,k-1}) - \Delta_i(z \mid S_{i,k-1})$ and realized ST loss degradation, alongside higher true-ST disruption when masking high-attention ($\alpha_{x \to u}$) versus low-attention patches.
-  \item \textbf{Molecular and genetic grounding:} We compare H\&E-projected gene profiles $\hat{\mathbf{g}}_x = \sum_{a} \bar{p}_{x,a}\boldsymbol{\mu}_a$ and pairwise differential signatures $\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$ against measured ST spot expression inside $x$ and $z$ via Pearson/Spearman correlation, top-20 differential marker recall, and biological pathway (Hallmark/TLS) enrichment concordance.
-  \item \textbf{Inter-core complementarity and morphological concordance:} We evaluate pairwise true-ST cosine similarity across selected cores in $S_i(\widehat{\theta}_\delta)$ to verify lower genetic redundancy than morphology-only baselines, and test biological plausibility by correlating archetype-attributed cores against independent HEST-1k CellViT nuclear compositions (e.g., elevated lymphocyte density in immune/TLS-attributed cores).
-  \item \textbf{Explanation stability and uncertainty alignment:} We quantify rank stability (Kendall's $\tau$ and top-20 marker Jaccard overlap) of contrastive explanations across the $M$ ensemble members and patient bootstrap resamples, and verify that higher inter-head disagreement predicts larger molecular attribution error against true ST.
+  \item \textbf{Contrastive faithfulness (swap test):} For each selected core $x \in S_i(\widehat{\theta})$ and its highest-scoring distinct rejected neighbor $z \in \mathcal{N}(x)$ ($r \le \|\mathbf{c}_x - \mathbf{c}_z\|_2 \le 2d$), we replace $x$ with $z$ and measure the resulting change in ground-truth ST missed-archetype loss ($\Delta L_{\mathrm{swap}}$) alongside its correlation with the predicted margin advantage $\Delta_i(x \mid S_{i,k-1}) - \Delta_i(z \mid S_{i,k-1})$.
+  \item \textbf{Molecular and genetic grounding:} We compare H\&E-projected gene profiles $\hat{\mathbf{g}}_x = \sum_{a} \bar{p}_{x,a}\boldsymbol{\mu}_a$ and pairwise differential signatures $\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$ against measured ST spot expression inside $x$ and $z$ via Pearson/Spearman correlation and top-20 differential marker recall.
+  \item \textbf{Inter-core genetic complementarity:} We evaluate pairwise true-ST cosine similarity across selected cores in $S_i(\widehat{\theta})$ to audit whether selected cores span distinct transcriptomic programs rather than redundant neighborhoods.
+  \item \textbf{Explanation stability and uncertainty alignment:} We quantify top-20 marker Jaccard overlap across the $M$ ensemble members and correlate core-level ensemble disagreement directly against measured gene-projection error $\|\hat{\mathbf{g}}_x - \mathbf{g}_x^{\mathrm{true}}\|_2$.
 \end{enumerate}
 
 \subsection{Ablations, Sensitivity Checks, and Cross-Cohort Validation}
@@ -79,5 +79,5 @@ To isolate the contribution of each component and test failure modes, we conduct
   \item \textbf{Adaptive versus fixed budget:} Quantify core savings of $k_i(\widehat{\theta}_\delta)$ over constant-budget certification at matched realized risk.
   \item \textbf{Event and archetype sensitivity:} Vary capture threshold ($\sum N_{i,s,a} \ge 1$ vs.\ $\ge 3$ spots), presence threshold $\tau_{\mathrm{pres}}$, archetype count $A \pm 2$, and inverse-prevalence weights $\omega_a$.
   \item \textbf{LOCO and external platform shift:} On the multi-cohort breast IDC track (ST-Net, HER2ST, and external 10x Visium), train and calibrate on source cohorts and evaluate on held-out external cohorts to audit realized risk and core efficiency when patient-level exchangeability breaks under scanner, staining, or platform shift.
-  \item \textbf{Cross-cohort explainability transfer:} Audit whether differential marker-gene concordance and CellViT morphological agreement remain faithful on the external 10x Visium breast IDC cohort without retraining.
+  \item \textbf{Cross-cohort explainability transfer:} Audit whether H\&E-projected gene concordance, swap faithfulness, and ensemble disagreement--error alignment transfer to the external 10x Visium breast IDC cohort without retraining.
 \end{enumerate}

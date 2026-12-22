@@ -256,7 +256,7 @@ def build_fig2_svg() -> str:
   <text x="785" y="477.5" font-size="10.2" fill="#334155">Fixed-Budget B (or Random Ext.)</text>
 
   <!-- ================= PANEL C ================= -->
-  <text x="1066" y="44" class="ptitle">C. Ensemble Uncertainty Ablation (M = 1 &#8594; 20)</text>
+  <text x="1066" y="44" class="ptitle">C. Single-Split Ensemble Sensitivity (Seed 42)</text>
   <rect x="{pC_x0}" y="{pC_y0}" width="{pC_w}" height="{pC_h}" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
   {"".join(grid_c)}
   <line x1="{pC_x0}" y1="{yC(0.20):.1f}" x2="{pC_x0 + pC_w}" y2="{yC(0.20):.1f}" stroke="#EA580C" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.65"/>
@@ -266,9 +266,9 @@ def build_fig2_svg() -> str:
 
   <!-- Callout badges -->
   <rect x="1122" y="106" width="198" height="22" rx="6" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1"/>
-  <text x="1221" y="120.5" text-anchor="middle" font-size="9.6" font-weight="700" fill="#0F766E">5&#215; higher genetic grounding (M=10)</text>
+  <text x="1221" y="120.5" text-anchor="middle" font-size="9.6" font-weight="700" fill="#0F766E">ccRCC Gene r peaks at M=10</text>
   <rect x="1282" y="302" width="198" height="22" rx="6" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1"/>
-  <text x="1381" y="316.5" text-anchor="middle" font-size="9.6" font-weight="700" fill="#C2410C">4.5&#215; lower IDC risk (0.188 &#8594; 0.042)</text>
+  <text x="1381" y="316.5" text-anchor="middle" font-size="9.6" font-weight="700" fill="#C2410C">Lower IDC risk for M &#8805; 10</text>
 
   <line x1="{pC_x0}" y1="{pC_y0 + pC_h}" x2="{pC_x0 + pC_w}" y2="{pC_y0 + pC_h}" stroke="#1E293B" stroke-width="1.6"/>
   <line x1="{pC_x0}" y1="{pC_y0}" x2="{pC_x0}" y2="{pC_y0 + pC_h}" stroke="#1E293B" stroke-width="1.6"/>
@@ -428,7 +428,7 @@ def build_fig3_svg() -> str:
 
   <!-- ================= PANEL B ================= -->
   <text x="550" y="44" class="ptitle">B. Cross-Platform Shift Audit (Legacy ST &#8594; Visium)</text>
-  <text x="550" y="62" font-size="10.2" fill="#64748B">Ensemble disagreement detects platform-shift error (r = +0.696)</text>
+  <text x="550" y="62" font-size="10.2" fill="#64748B">n = 5 external patients; comparable disagreement r (+0.696 vs. +0.676)</text>
   <rect x="{pB_x0}" y="{pB_y0}" width="{pB_w}" height="{pB_h}" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
   {"".join(grid_b)}
   {"".join(bars_b)}

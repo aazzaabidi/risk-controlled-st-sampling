@@ -54,7 +54,7 @@
   <text x="785" y="477.5" font-size="10.2" fill="#334155">Fixed-Budget B (or Random Ext.)</text>
 
   <!-- ================= PANEL C ================= -->
-  <text x="1066" y="44" class="ptitle">C. Ensemble Uncertainty Ablation (M = 1 &#8594; 20)</text>
+  <text x="1066" y="44" class="ptitle">C. Single-Split Ensemble Sensitivity (Seed 42)</text>
   <rect x="1106" y="92" width="392" height="326" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
   <line x1="1106" y1="418.0" x2="1498" y2="418.0" stroke="#E2E8F0" stroke-width="1"/><text x="1098" y="421.5" text-anchor="end" font-size="9.8" fill="#475569">0.00</text><line x1="1106" y1="359.8" x2="1498" y2="359.8" stroke="#E2E8F0" stroke-width="1"/><text x="1098" y="363.3" text-anchor="end" font-size="9.8" fill="#475569">0.05</text><line x1="1106" y1="301.6" x2="1498" y2="301.6" stroke="#E2E8F0" stroke-width="1"/><text x="1098" y="305.1" text-anchor="end" font-size="9.8" fill="#475569">0.10</text><line x1="1106" y1="243.4" x2="1498" y2="243.4" stroke="#E2E8F0" stroke-width="1"/><text x="1098" y="246.9" text-anchor="end" font-size="9.8" fill="#475569">0.15</text><line x1="1106" y1="185.1" x2="1498" y2="185.1" stroke="#E2E8F0" stroke-width="1"/><text x="1098" y="188.6" text-anchor="end" font-size="9.8" fill="#475569">0.20</text><line x1="1106" y1="126.9" x2="1498" y2="126.9" stroke="#E2E8F0" stroke-width="1"/><text x="1098" y="130.4" text-anchor="end" font-size="9.8" fill="#475569">0.25</text>
   <line x1="1106" y1="185.1" x2="1498" y2="185.1" stroke="#EA580C" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.65"/>
@@ -64,9 +64,9 @@
 
   <!-- Callout badges -->
   <rect x="1122" y="106" width="198" height="22" rx="6" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1"/>
-  <text x="1221" y="120.5" text-anchor="middle" font-size="9.6" font-weight="700" fill="#0F766E">5&#215; higher genetic grounding (M=10)</text>
+  <text x="1221" y="120.5" text-anchor="middle" font-size="9.6" font-weight="700" fill="#0F766E">ccRCC Gene r peaks at M=10</text>
   <rect x="1282" y="302" width="198" height="22" rx="6" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1"/>
-  <text x="1381" y="316.5" text-anchor="middle" font-size="9.6" font-weight="700" fill="#C2410C">4.5&#215; lower IDC risk (0.188 &#8594; 0.042)</text>
+  <text x="1381" y="316.5" text-anchor="middle" font-size="9.6" font-weight="700" fill="#C2410C">Lower IDC risk for M &#8805; 10</text>
 
   <line x1="1106" y1="418" x2="1498" y2="418" stroke="#1E293B" stroke-width="1.6"/>
   <line x1="1106" y1="92" x2="1106" y2="418" stroke="#1E293B" stroke-width="1.6"/>
