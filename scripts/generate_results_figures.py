@@ -125,8 +125,8 @@ def build_fig2_svg() -> str:
 
     benchmarks_b = [
         ("ccRCC\n(tau=1)", 2.53, 3.20, "-21%"),
-        ("ccRCC\n(tau=3)", 3.50, 5.00, "-30%"),
-        ("IDC Int.\n(5-seed)", 2.80, 3.20, "-13%"),
+        ("ccRCC\n(tau=3, s42)", 3.50, 5.00, "-30%"),
+        ("IDC Int.\n(5-seed)", 2.80, 3.20, "-12.5%"),
         ("IDC LOCO\n(vs Fixed)", 2.25, 3.00, "-25%"),
         ("IDC Ext.\n(vs Rand)", 2.00, 4.40, "-55%"),
     ]

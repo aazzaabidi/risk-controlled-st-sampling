@@ -6,7 +6,7 @@ All preprocessing rules, geometric constraints, model hyperparameters, and thres
 \subsection{Frozen Protocol Settings and Data Partitioning}
 \label{sec:exp_protocol}
 
-Each cohort is partitioned at the patient level into strictly disjoint training, calibration ($N_{\mathrm{cal}}$), and locked test sets, with serial tissue sections deduplicated under a single canonical patient identifier (Section~\ref{sec:data}). Model fitting, archetype discovery ($A = 6$ clusters on training QC ST spots), out-of-fold presence calibration ($P^+_{i,a}$), archetype gene-centroid estimation ($\boldsymbol{\mu}_a$), and hyperparameter tuning take place exclusively inside the training set via patient-level cross-validation; tuning minimizes the mean number of realized cores among configurations achieving cross-validated risk at most $\alpha$. The calibration cohort is accessed once under the frozen policy to certify $\widehat{\theta}_\delta$ (or abstain), and the locked test and external validation cohorts are evaluated once without modifying any parameter.
+Each cohort is partitioned at the patient level into strictly disjoint training, calibration ($N_{\mathrm{cal}}$), and locked test sets, with serial tissue sections deduplicated under a single canonical patient identifier (Section~\ref{sec:data}). Model fitting, archetype discovery ($A = 6$ clusters on training QC ST spots, fixed \emph{a priori} to reflect standard solid-tumor compartmentalization prior to running any sensitivity sweeps), out-of-fold presence calibration ($P^+_{i,a}$), archetype gene-centroid estimation ($\boldsymbol{\mu}_a$), and hyperparameter tuning take place exclusively inside the training set via patient-level cross-validation; tuning minimizes the mean number of realized cores among configurations achieving cross-validated risk at most $\alpha$. The calibration cohort is accessed once under the frozen policy to certify $\widehat{\theta}_\delta$ (or abstain), and the locked test and external validation cohorts are evaluated once without modifying any parameter.
 
 Core geometry mirrors standard $1.0\,\text{mm}$ tissue coring ($r = 0.5\,\text{mm}$, $d = 1.0\,\text{mm}$, separation margin $\delta_{\mathrm{margin}} \ge 0$, stride $250\,\mu\text{m}$, maximum budget $B_{\max} = 8$). Ground-truth archetype presence $\mathcal{A}_i^+$ uses a platform-adaptive spot floor $\tau_{\mathrm{pres}} = \max(5, \lceil 0.01\,N_{\mathrm{QC}} \rceil)$ so that single-spot noise is filtered on dense 10x Visium slides ($\sim 3{,}200$ spots) without erasing localized niches on sparser legacy ST slides ($\sim 400$ spots). Default eligibility is $A_{\min} = 1$, default archetype weights are uniform ($\omega_a = 1$), and the threshold grid spans $\Theta = \{0, 0.02, \dots, 1\}$. Table~\ref{tab:exp_setup} summarizes the frozen defaults.
 
@@ -36,7 +36,7 @@ Explainability audit & Contrastive neighborhood $\mathcal{N}(x)$ ($r \le d_{xz} 
 \subsection{Baselines}
 \label{sec:exp_baselines}
 
-All competing methods operate on identical eligible candidate cores $\mathcal{S}_i$, identical non-overlap constraints (Section~\ref{sec:cores_ensemble}), and the exact same calibration procedure so that differences reflect selection quality rather than geometry or budget advantages:
+All competing methods operate on identical eligible candidate cores $\mathcal{S}_i$ and identical non-overlap constraints (Section~\ref{sec:cores_ensemble}). Each baseline generates its own ordered spacing-feasible sequence $S_{i,1}, \dots, S_{i,K_i}$ according to its native selection rule; to compare selectors under both matched fixed budgets ($L@B{=}2$, $L@B{=}4$) and identical adaptive calibration, our adaptive wrapper evaluates the \emph{same} frozen H\&E molecular capture gauge $\widehat{C}_i(S_{i,k})$ along each baseline's sequence to determine $k_i(\theta)$:
 \begin{enumerate}
   \item \textbf{Random feasible:} Uniformly random spacing-feasible cores.
   \item \textbf{Top-purity:} Greedy selection ranked by H\&E-predicted tumor purity.
@@ -53,15 +53,15 @@ All competing methods operate on identical eligible candidate cores $\mathcal{S}
 
 All metrics are aggregated at the patient level across eligible test patients ($E_i = 1$):
 \begin{itemize}
-  \item \textbf{Risk control and sample efficiency:} Realized test missed-archetype risk versus target $\alpha$, empirical maximum-budget residual risk $\widehat{L}_{\max}$, certification versus abstention rate, and the mean and distribution (median, interquartile range (IQR), min--max) of cores selected per patient $k_i(\widehat{\theta}_\delta)$. Because single HEST cohorts have moderate patient counts ($N_{\mathrm{cal}} \approx 8\text{--}12$), we report both high-probability Hoeffding--Bentkus RCPS \cite{bates2021distribution} and marginal CRC \cite{angelopoulos2024conformal} alongside calibration-size scaling curves.
-  \item \textbf{Model and probability calibration:} Out-of-fold patch archetype accuracy, calibration of predicted presence $P^+_{i,a}$ and capture $\widehat{C}_i(S)$ (Brier score), and abstention-floor trigger rate ($Z_i < \epsilon$).
-  \item \textbf{Physical feasibility and optimization:} Distribution of eligible cores $|\mathcal{S}_i|$, feasible sequence lengths $K_i$, and greedy-to-exact integer linear programming (ILP) optimality gap on tractable instances.
+  \item \textbf{Matched-budget selection quality:} Uncalibrated missed-archetype loss at fixed budgets $L@B{=}2$ and $L@B{=}4$, directly comparing core ordering independent of adaptive stopping.
+  \item \textbf{Risk control and sample efficiency:} Realized test missed-archetype risk versus target $\alpha$, certification versus abstention rate, and mean cores selected per patient under adaptive marginal CRC, fixed-budget CRC ($\widehat{B}$), and high-probability Hoeffding--Bentkus RCPS \cite{bates2021distribution,angelopoulos2024conformal}.
+  \item \textbf{Surrogate capture calibration:} Patient-level Brier score and expected calibration error (ECE) comparing noisy-OR predicted capture $\overline{C}_{i,a}(S_{i,k})$ against binary ground-truth ST capture across $k \in \{1, \dots, 4\}$.
 \end{itemize}
 
-\subsection{Quantitative Explainability Evaluation}
+\subsection{Quantitative Audit of Explanations}
 \label{sec:exp_explainability}
 
-To evaluate our dual explainability outputs (Section~\ref{sec:explainability}) objectively rather than through anecdotal visual overlays alone, we measure four quantitative criteria grounded against held-out ST expression:
+To evaluate our H\&E-only explanations (Section~\ref{sec:explainability}) objectively rather than through anecdotal visual overlays alone, we measure four quantitative criteria grounded against held-out ST expression:
 \begin{enumerate}
   \item \textbf{Contrastive faithfulness (swap test):} For each selected core $x \in S_i(\widehat{\theta})$ and its highest-scoring distinct rejected neighbor $z \in \mathcal{N}(x)$ ($r \le \|\mathbf{c}_x - \mathbf{c}_z\|_2 \le 2d$), we replace $x$ with $z$ and measure the resulting change in ground-truth ST missed-archetype loss ($\Delta L_{\mathrm{swap}}$) alongside its correlation with the predicted margin advantage $\Delta_i(x \mid S_{i,k-1}) - \Delta_i(z \mid S_{i,k-1})$.
   \item \textbf{Molecular and genetic grounding:} We compare H\&E-projected gene profiles $\hat{\mathbf{g}}_x = \sum_{a} \bar{p}_{x,a}\boldsymbol{\mu}_a$ and pairwise differential signatures $\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$ against measured ST spot expression inside $x$ and $z$ via Pearson/Spearman correlation and top-20 differential marker recall.
@@ -77,7 +77,7 @@ To isolate the contribution of each component and test failure modes, we conduct
   \item \textbf{Objective trade-off:} Sweep $\lambda \in \{0, 0.25, 0.5, 0.75, 1.0\}$ balancing spatial coverage and molecular capture.
   \item \textbf{Ensemble uncertainty:} Compare $M \in \{1, 5, 10, 20\}$, where $M = 1$ tests a deterministic predictor without epistemic averaging.
   \item \textbf{Adaptive versus fixed budget:} Quantify core savings of $k_i(\widehat{\theta}_\delta)$ over constant-budget certification at matched realized risk.
-  \item \textbf{Event and archetype sensitivity:} Vary capture threshold ($\sum N_{i,s,a} \ge 1$ vs.\ $\ge 3$ spots), presence threshold $\tau_{\mathrm{pres}}$, archetype count $A \pm 2$, and inverse-prevalence weights $\omega_a$.
+  \item \textbf{Event and archetype sensitivity:} Vary capture threshold ($\sum N_{i,s,a} \ge 1$ vs.\ $\ge 3$ spots) and archetype count $A \in \{4, 6, 8\}$.
   \item \textbf{LOCO and external platform shift:} On the multi-cohort breast IDC track (ST-Net, HER2ST, and external 10x Visium), train and calibrate on source cohorts and evaluate on held-out external cohorts to audit realized risk and core efficiency when patient-level exchangeability breaks under scanner, staining, or platform shift.
   \item \textbf{Cross-cohort explainability transfer:} Audit whether H\&E-projected gene concordance, swap faithfulness, and ensemble disagreement--error alignment transfer to the external 10x Visium breast IDC cohort without retraining.
 \end{enumerate}
