@@ -124,35 +124,35 @@ def build_fig2_svg() -> str:
         return pB_y0 + pB_h - (v / y_max_b) * pB_h
 
     benchmarks_b = [
-        ("ccRCC\n(tau=1)", 2.53, 3.20, "-21%"),
-        ("ccRCC\n(tau=3, s42)", 3.50, 5.00, "-30%"),
-        ("IDC Int.\n(5-seed)", 2.80, 3.20, "-12.5%"),
-        ("IDC LOCO\n(vs Fixed)", 2.25, 3.00, "-25%"),
-        ("IDC Ext.\n(vs Rand)", 2.00, 4.40, "-55%"),
+        ("ccRCC Int.\n(5-split)", 2.53, 3.20, "-21%"),
+        ("IDC Int.\n(5-split)", 2.80, 3.20, "-12.5%"),
+        ("IDC LOCO\n(ST-Net→HER2)", 2.25, 3.00, "-25%"),
+        ("IDC Ext.\n(Visium n=5)", 2.00, 2.00, "0%"),
     ]
     bars_b = []
     gw_b = pB_w / len(benchmarks_b)
-    bw_b = 26
+    bw_b = 30
     for gi, (lbl, adap, ref_v, sav) in enumerate(benchmarks_b):
-        gx = pB_x0 + gi * gw_b + (gw_b - (2 * bw_b + 6)) / 2.0
+        gx = pB_x0 + gi * gw_b + (gw_b - (2 * bw_b + 8)) / 2.0
         # Adaptive bar
         h1 = (adap / y_max_b) * pB_h
         y1 = pB_y0 + pB_h - h1
         bars_b.append(f'<rect x="{gx:.1f}" y="{y1:.1f}" width="{bw_b}" height="{h1:.1f}" rx="3" fill="#0D9488"/>')
-        bars_b.append(f'<text x="{gx + bw_b/2:.1f}" y="{y1 - 5:.1f}" text-anchor="middle" font-size="9.6" font-weight="700" fill="#0F766E">{adap:.2f}</text>')
-        # Fixed / Ref bar
-        bx2 = gx + bw_b + 6
+        bars_b.append(f'<text x="{gx + bw_b/2:.1f}" y="{y1 - 5:.1f}" text-anchor="middle" font-size="9.8" font-weight="700" fill="#0F766E">{adap:.2f}</text>')
+        # Fixed-budget bar (exact same selector)
+        bx2 = gx + bw_b + 8
         h2 = (ref_v / y_max_b) * pB_h
         y2 = pB_y0 + pB_h - h2
-        fill2 = "#94A3B8" if gi == 4 else "#CBD5E1"
-        stroke2 = "#64748B"
-        bars_b.append(f'<rect x="{bx2:.1f}" y="{y2:.1f}" width="{bw_b}" height="{h2:.1f}" rx="3" fill="{fill2}" stroke="{stroke2}" stroke-width="1"/>')
-        bars_b.append(f'<text x="{bx2 + bw_b/2:.1f}" y="{y2 - 5:.1f}" text-anchor="middle" font-size="9.6" font-weight="600" fill="#475569">{ref_v:.2f}</text>')
+        bars_b.append(f'<rect x="{bx2:.1f}" y="{y2:.1f}" width="{bw_b}" height="{h2:.1f}" rx="3" fill="#CBD5E1" stroke="#64748B" stroke-width="1"/>')
+        bars_b.append(f'<text x="{bx2 + bw_b/2:.1f}" y="{y2 - 5:.1f}" text-anchor="middle" font-size="9.8" font-weight="600" fill="#475569">{ref_v:.2f}</text>')
         # Savings pill above pair
         cx = pB_x0 + (gi + 0.5) * gw_b
         ypill = min(y1, y2) - 24
-        bars_b.append(f'<rect x="{cx - 21:.1f}" y="{ypill - 11:.1f}" width="42" height="16" rx="8" fill="#DCFCE7" stroke="#16A34A" stroke-width="0.9"/>')
-        bars_b.append(f'<text x="{cx:.1f}" y="{ypill + 0.5:.1f}" text-anchor="middle" font-size="9.0" font-weight="700" fill="#15803D">{sav}</text>')
+        pill_bg = "#F1F5F9" if sav == "0%" else "#DCFCE7"
+        pill_st = "#64748B" if sav == "0%" else "#16A34A"
+        pill_tx = "#475569" if sav == "0%" else "#15803D"
+        bars_b.append(f'<rect x="{cx - 22:.1f}" y="{ypill - 11:.1f}" width="44" height="16" rx="8" fill="{pill_bg}" stroke="{pill_st}" stroke-width="0.9"/>')
+        bars_b.append(f'<text x="{cx:.1f}" y="{ypill + 0.5:.1f}" text-anchor="middle" font-size="9.0" font-weight="700" fill="{pill_tx}">{sav}</text>')
 
         l1, l2 = lbl.split("\n")
         bars_b.append(f'<text x="{cx:.1f}" y="{pB_y0 + pB_h + 18}" text-anchor="middle" font-size="10.4" font-weight="700" fill="#1E293B">{l1}</text>')
@@ -253,7 +253,7 @@ def build_fig2_svg() -> str:
   <rect x="612" y="468" width="12" height="11" rx="2" fill="#0D9488"/>
   <text x="629" y="477.5" font-size="10.2" font-weight="700" fill="#0F766E">Proposed Adaptive CRC</text>
   <rect x="768" y="468" width="12" height="11" rx="2" fill="#CBD5E1" stroke="#64748B" stroke-width="1"/>
-  <text x="785" y="477.5" font-size="10.2" fill="#334155">Fixed-Budget B (or Random Ext.)</text>
+  <text x="785" y="477.5" font-size="10.2" fill="#334155">Fixed-Budget B (Same Selector)</text>
 
   <!-- ================= PANEL C ================= -->
   <text x="1066" y="44" class="ptitle">C. Single-Split Ensemble Sensitivity (Seed 42)</text>

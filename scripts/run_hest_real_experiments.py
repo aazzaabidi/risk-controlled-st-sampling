@@ -954,9 +954,9 @@ def export_latex_results_table(report: dict[str, Any], title: str, label: str) -
         r"\footnotesize",
         r"\setlength{\tabcolsep}{4pt}",
         r"\resizebox{\linewidth}{!}{%",
-        r"\begin{tabular}{lccccccc}",
+        r"\begin{tabular}{lcccccccc}",
         r"\toprule",
-        r"\textbf{Method} & \textbf{$L@B{=}2$} & \textbf{$L@B{=}4$} & \textbf{CRC $\widehat{\theta}$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed $B$} & \textbf{HB Cores} \\",
+        r"\textbf{Method} & \textbf{$L@B{=}2$} & \textbf{$L@B{=}4$} & \textbf{CRC $\widehat{\theta}$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed Risk} & \textbf{Fixed $B$} & \textbf{HB Cores} \\",
         r"\midrule",
     ]
     for k, vals in report["results_by_method"].items():
@@ -966,7 +966,7 @@ def export_latex_results_table(report: dict[str, Any], title: str, label: str) -
         lines.append(
             f"{pretty.get(k, k)} & {_f(vals['test_loss_at_B2'])} & {_f(vals['test_loss_at_B4'])} & "
             f"{_f(crc['calibrated_theta'], 2)} & {_f(crc['realized_test_risk'])} & {_f(crc['mean_cores_selected'], 2)} & "
-            f"{_f(fix['calibrated_B'], 0)} & {_f(hb['mean_cores_selected'], 2)} \\\\"
+            f"{_f(fix['realized_test_risk'])} & {_f(fix['calibrated_B'], 0)} & {_f(hb['mean_cores_selected'], 2)} \\\\"
         )
     lines += [r"\bottomrule", r"\end{tabular}%", r"}", r"\end{table}", ""]
     return "\n".join(lines)
@@ -1002,9 +1002,9 @@ def export_multiseed_latex_table(reports: Sequence[dict[str, Any]], title: str, 
         r"\footnotesize",
         r"\setlength{\tabcolsep}{4pt}",
         r"\resizebox{\linewidth}{!}{%",
-        r"\begin{tabular}{lcccccc}",
+        r"\begin{tabular}{lccccccc}",
         r"\toprule",
-        r"\textbf{Method} & \textbf{$L@B{=}2$} & \textbf{$L@B{=}4$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed $B$} & \textbf{HB Cores} \\",
+        r"\textbf{Method} & \textbf{$L@B{=}2$} & \textbf{$L@B{=}4$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed Risk} & \textbf{Fixed $B$} & \textbf{HB Cores} \\",
         r"\midrule",
     ]
     for m in methods:
@@ -1012,11 +1012,12 @@ def export_multiseed_latex_table(reports: Sequence[dict[str, Any]], title: str, 
         b4 = [r["results_by_method"][m]["test_loss_at_B4"] for r in reports]
         crc_r = [r["results_by_method"][m]["adaptive_marginal_crc"]["realized_test_risk"] for r in reports]
         crc_b = [r["results_by_method"][m]["adaptive_marginal_crc"]["mean_cores_selected"] for r in reports]
+        fix_r = [r["results_by_method"][m]["fixed_budget_crc"]["realized_test_risk"] for r in reports]
         fix_b = [r["results_by_method"][m]["fixed_budget_crc"]["calibrated_B"] for r in reports]
         hb_b = [r["results_by_method"][m]["adaptive_hoeffding_bentkus_rcps"]["mean_cores_selected"] for r in reports]
         lines.append(
             f"{pretty.get(m, m)} & {_mean_std(b2)} & {_mean_std(b4)} & "
-            f"{_mean_std(crc_r)} & {_mean_std(crc_b, 2)} & {_mean_std(fix_b, 2)} & {_mean_std(hb_b, 2)} \\\\"
+            f"{_mean_std(crc_r)} & {_mean_std(crc_b, 2)} & {_mean_std(fix_r)} & {_mean_std(fix_b, 2)} & {_mean_std(hb_b, 2)} \\\\"
         )
     lines += [r"\bottomrule", r"\end{tabular}%", r"}", r"\end{table}", ""]
     return "\n".join(lines)
@@ -1106,6 +1107,7 @@ def compute_paired_bootstrap_summary(
 
     # Pool paired per-patient differences across splits
     adap_vs_fixed_cores: list[float] = []
+    adap_minus_fixed_risk: list[float] = []
     prop_vs_fp_det_cores: list[float] = []
     prop_vs_fp_det_risk: list[float] = []
     prop_vs_fp_ens_cores: list[float] = []
@@ -1119,8 +1121,11 @@ def compute_paired_bootstrap_summary(
         c_prop = p_ev.get("crc_cores", [])
         l_prop = p_ev.get("crc_losses", [])
         f_prop = p_ev.get("fixed_cores", [])
+        fl_prop = p_ev.get("fixed_losses", [])
         if c_prop and len(c_prop) == len(f_prop):
             adap_vs_fixed_cores.extend([float(f - c) for f, c in zip(f_prop, c_prop)])
+        if l_prop and len(l_prop) == len(fl_prop):
+            adap_minus_fixed_risk.extend([float(lp - fl) for lp, fl in zip(l_prop, fl_prop)])
 
         for key, c_out, l_out in (
             ("3b_farthest_point_det_m1", prop_vs_fp_det_cores, prop_vs_fp_det_risk),
@@ -1139,6 +1144,7 @@ def compute_paired_bootstrap_summary(
 
     summary = {
         "adaptive_vs_fixed_cores_saved": _boot_ci(adap_vs_fixed_cores),
+        "adaptive_minus_fixed_risk": _boot_ci(adap_minus_fixed_risk),
         "proposed_minus_fp_det_m1_cores": _boot_ci(prop_vs_fp_det_cores),
         "proposed_minus_fp_det_m1_risk": _boot_ci(prop_vs_fp_det_risk),
         "proposed_minus_fp_ens_cores": _boot_ci(prop_vs_fp_ens_cores),
@@ -1162,6 +1168,7 @@ def compute_paired_bootstrap_summary(
     ]
     pretty_cmp = {
         "adaptive_vs_fixed_cores_saved": r"Fixed $B$ $-$ Adaptive cores (same selector, $>0$ saves cores)",
+        "adaptive_minus_fixed_risk": r"Risk $\Delta$: Adaptive $-$ Fixed $B$ (same selector, $\le 0$ no penalty)",
         "proposed_minus_fp_det_m1_risk": r"Risk $\Delta$: Proposed $-$ Farthest-point ($M{=}1$ det.)",
         "proposed_minus_fp_det_m1_cores": r"Cores $\Delta$: Proposed $-$ Farthest-point ($M{=}1$ det.)",
         "proposed_minus_fp_ens_risk": r"Risk $\Delta$: Proposed $-$ Farthest-point (ens.\ stop)",
@@ -1384,6 +1391,7 @@ def main() -> None:
     parser.add_argument("--seeds", type=int, nargs="+", default=[42, 43, 44, 45, 46], help="Patient-disjoint split seeds.")
     parser.add_argument("--run-ablations", action="store_true", help="Also run Section 4.5 single-split ablation suite (lambda, M, A, tau_cap).")
     parser.add_argument("--run-multiseed-m-ablation", "--run-multiseed-ablations", dest="run_multiseed_m_ablation", action="store_true", help="Run multi-seed ensemble size (M in {1, 5, 10, 20}) and archetype count (A in {4, 6, 8}) ablations across all seeds.")
+    parser.add_argument("--run-strict-regime", action="store_true", help="Also run demanding strict regime (alpha=0.10, capture_min_spots=3) across all 5 splits.")
     parser.add_argument("--max-slides", type=int, default=None, help="Optional cap for fast smoke tests.")
     parser.add_argument("--skip-extract", action="store_true", help="Skip download/extraction if features are already cached.")
     parser.add_argument("--keep-raw-patches", action="store_true", help="Do not delete raw patches/*.h5 after encoding.")
@@ -1484,6 +1492,22 @@ def main() -> None:
             a_multiseed_out, a_tex = run_multiseed_a_ablation(split_tuples, gene_panel, cfg, ensemble_size=args.ensemble_size)
             (out_dir / "ablation_A_multiseed.tex").write_text(a_tex, encoding="utf-8")
 
+        strict_out: dict[str, Any] | None = None
+        if args.run_strict_regime:
+            cfg_strict = AdaptiveCoreConfig(**{**asdict(cfg), "alpha": 0.10, "capture_min_spots": 3})
+            strict_reps = [
+                evaluate_explicit_split(tr_p, cal_p, te_p, gene_panel, cfg_strict, ensemble_size=args.ensemble_size, seed=sd)
+                for sd, tr_p, cal_p, te_p in split_tuples
+            ]
+            s_boot, s_boot_tex = compute_paired_bootstrap_summary(strict_reps, seed=args.seeds[0])
+            s_tbl = export_multiseed_latex_table(
+                strict_reps,
+                title=f"Track 1 Strict Regime (Kidney ccRCC, $\\alpha = 0.10$, $\\tau_{{\\mathrm{{cap}}}} = 3$ spots, {len(strict_reps)} splits).",
+                label="tab:results_ccrcc_strict",
+            )
+            (out_dir / "tables_strict_regime.tex").write_text(s_tbl + "\n" + s_boot_tex, encoding="utf-8")
+            strict_out = {"config": asdict(cfg_strict), "bootstrap_ci": s_boot, "runs": {f"seed_{sd}": r for (sd, *_), r in zip(split_tuples, strict_reps)}}
+
         latex_blocks.append(
             export_multiseed_latex_table(
                 rep_list,
@@ -1502,6 +1526,7 @@ def main() -> None:
             "ablations": ablation_out,
             "multiseed_m_ablation": m_multiseed_out,
             "multiseed_a_ablation": a_multiseed_out,
+            "strict_regime": strict_out,
         }
         (out_dir / "track1_ccrcc_results.json").write_text(json.dumps(final_out, indent=2), encoding="utf-8")
     else:
@@ -1556,6 +1581,22 @@ def main() -> None:
             (out_dir / "ablation_M_multiseed.tex").write_text(m_tex_i, encoding="utf-8")
             a_multiseed_out_i, a_tex_i = run_multiseed_a_ablation(split_tuples_i, gene_panel, cfg, ensemble_size=args.ensemble_size)
             (out_dir / "ablation_A_multiseed.tex").write_text(a_tex_i, encoding="utf-8")
+
+        strict_out_i: dict[str, Any] | None = None
+        if args.run_strict_regime:
+            cfg_strict_i = AdaptiveCoreConfig(**{**asdict(cfg), "alpha": 0.10, "capture_min_spots": 3})
+            strict_reps_i = [
+                evaluate_explicit_split(tr_p, cal_p, te_p, gene_panel, cfg_strict_i, ensemble_size=args.ensemble_size, seed=sd)
+                for sd, tr_p, cal_p, te_p in split_tuples_i
+            ]
+            s_boot_i, s_boot_tex_i = compute_paired_bootstrap_summary(strict_reps_i, seed=args.seeds[0])
+            s_tbl_i = export_multiseed_latex_table(
+                strict_reps_i,
+                title=f"Track 2 Strict Regime (Breast IDC Internal, $\\alpha = 0.10$, $\\tau_{{\\mathrm{{cap}}}} = 3$ spots, {len(strict_reps_i)} splits).",
+                label="tab:results_idc_strict",
+            )
+            (out_dir / "tables_strict_regime.tex").write_text(s_tbl_i + "\n" + s_boot_tex_i, encoding="utf-8")
+            strict_out_i = {"config": asdict(cfg_strict_i), "bootstrap_ci": s_boot_i, "runs": {f"seed_{sd}": r for (sd, *_), r in zip(split_tuples_i, strict_reps_i)}}
 
         internal_rep = internal_reps[0]
         perm = perm0
@@ -1637,6 +1678,7 @@ def main() -> None:
             "ablations": ablation_out,
             "multiseed_m_ablation": m_multiseed_out,
             "multiseed_a_ablation": a_multiseed_out_i,
+            "strict_regime": strict_out_i,
         }
         (out_dir / "track2_idc_results.json").write_text(json.dumps(final_out, indent=2), encoding="utf-8")
 

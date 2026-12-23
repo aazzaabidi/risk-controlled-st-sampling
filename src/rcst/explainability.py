@@ -146,6 +146,10 @@ class ExplainabilityAuditMetrics:
     mean_offdiag_true_st_cosine: float
     ensemble_marker_jaccard_stability: float
     disagreement_error_corr: float
+    null_random_gene_pearson_mean: float = 0.0
+    null_mean_centroid_gene_pearson_mean: float = 0.0
+    null_random_diff_gene_pearson_mean: float = 0.0
+    null_random_topk_recall_expected: float = 0.0
 
 
 def compute_core_patch_attention(
@@ -400,10 +404,15 @@ def audit_cohort_explainability_against_st(
     ensemble_jaccards: list[float] = []
     core_disagreements: list[float] = []
     core_gene_errors: list[float] = []
+    null_rand_gene_pearsons: list[float] = []
+    null_mean_gene_pearsons: list[float] = []
+    null_rand_diff_pearsons: list[float] = []
     n_cores_audited = 0
 
     G = archetype_model.centroids.shape[1]
     k_eff = min(top_k_markers, G)
+    mean_centroid = np.mean(archetype_model.centroids, axis=0) if archetype_model.centroids.size > 0 else np.zeros(G)
+    null_rng = np.random.default_rng(12345)
 
     for slide, geom, sel_cores, mem_probs, core_cap, pres_probs in zip(
         slides,
@@ -453,6 +462,8 @@ def audit_cohort_explainability_against_st(
                 true_g = true_core_expr[x]
                 gene_pearsons.append(_safe_pearson(pred_g, true_g))
                 gene_spearmans.append(_safe_spearman(pred_g, true_g))
+                null_rand_gene_pearsons.append(_safe_pearson(null_rng.permutation(pred_g), true_g))
+                null_mean_gene_pearsons.append(_safe_pearson(mean_centroid, true_g))
                 core_disagreements.append(c_exp.ensemble_disagreement)
                 core_gene_errors.append(float(np.linalg.norm(pred_g - true_g)))
 
@@ -485,6 +496,7 @@ def audit_cohort_explainability_against_st(
                     pred_diff = core_proj_genes[x] - core_proj_genes[z]
                     true_diff = true_core_expr[x] - true_core_expr[z]
                     diff_gene_pearsons.append(_safe_pearson(pred_diff, true_diff))
+                    null_rand_diff_pearsons.append(_safe_pearson(null_rng.permutation(pred_diff), true_diff))
                     pred_top = set(int(g) for g in np.argsort(np.abs(pred_diff))[::-1][:k_eff])
                     true_top = set(int(g) for g in np.argsort(np.abs(true_diff))[::-1][:k_eff])
                     diff_marker_recalls.append(len(pred_top & true_top) / float(k_eff))
@@ -502,4 +514,8 @@ def audit_cohort_explainability_against_st(
         mean_offdiag_true_st_cosine=float(np.mean(true_offdiag_cosines)) if true_offdiag_cosines else 0.0,
         ensemble_marker_jaccard_stability=float(np.mean(ensemble_jaccards)) if ensemble_jaccards else 0.0,
         disagreement_error_corr=_safe_pearson(np.array(core_disagreements), np.array(core_gene_errors)),
+        null_random_gene_pearson_mean=float(np.mean(null_rand_gene_pearsons)) if null_rand_gene_pearsons else 0.0,
+        null_mean_centroid_gene_pearson_mean=float(np.mean(null_mean_gene_pearsons)) if null_mean_gene_pearsons else 0.0,
+        null_random_diff_gene_pearson_mean=float(np.mean(null_rand_diff_pearsons)) if null_rand_diff_pearsons else 0.0,
+        null_random_topk_recall_expected=(float(k_eff) / float(G)) if G > 0 else 0.0,
     )
