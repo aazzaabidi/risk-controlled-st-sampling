@@ -1,41 +1,42 @@
 \section{Results}
 \label{sec:results}
 
-We evaluate our five-stage framework on the curated HEST-1k human solid-tumor cohorts using frozen UNI patch representations \cite{chen2024uni}, patient-disjoint splits, and identical physical core constraints across all competing methods ($r = 0.5\,\text{mm}$, $d = 1.0\,\text{mm}$, $B_{\max} = 8$, target risk $\alpha = 0.20$, RCPS confidence $1 - \delta = 0.90$; $100\%$ of audited patients, $60/60$, satisfied $E_i = 1$). All baselines in Tables~\ref{tab:results_ccrcc}--\ref{tab:results_idc_external} are evaluated both at matched uncalibrated fixed budgets ($L@B{=}2$, $L@B{=}4$) and under the same adaptive stopping and offline calibration wrapper so that comparisons separate the value of the risk-control and adaptive-stopping layer from differences among individual core selectors; ST-Oracle is included strictly as a non-deployable upper bound. On a single Tesla T4 GPU, UNI feature extraction takes $\sim 2\,\text{min}$ per track, while offline calibration and CELF lazy-greedy selection run in $< 1\,\text{s}$ per slide on CPU. Figure~\ref{fig:results_overview} summarizes realized risk, adaptive-versus-fixed core efficiency, and single-split ensemble ablations.
+We evaluate our five-stage framework retrospectively within profiled ST capture regions on the curated HEST-1k human solid-tumor cohorts using frozen UNI patch representations \cite{chen2024uni}, patient-disjoint splits, and identical physical core constraints across all competing methods ($r = 0.5\,\text{mm}$, $d = 1.0\,\text{mm}$, $B_{\max} = 8$, target risk $\alpha = 0.20$, RCPS confidence $1 - \delta = 0.90$; $100\%$ of audited patients, $60/60$, satisfied $E_i = 1$). All baselines in Tables~\ref{tab:results_ccrcc}--\ref{tab:results_idc_external} are evaluated at matched uncalibrated fixed budgets ($L@B{=}2$, $L@B{=}4$), under fixed-budget CRC (\textbf{Fixed Risk} and \textbf{Fixed $B$}), and under the same adaptive stopping and offline calibration wrapper (including a deterministic $M = 1$ farthest-point ablation to isolate ensemble stopping); ST-Oracle is included strictly as a non-deployable upper bound. On a single Tesla T4 GPU, UNI feature extraction takes $\sim 2\,\text{min}$ per track, while offline calibration and CELF lazy-greedy selection run in $< 1\,\text{s}$ per slide on CPU. Figure~\ref{fig:results_overview} summarizes realized risk, adaptive-versus-fixed core efficiency, and 5-split ensemble sensitivity.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig2_results_comparison.pdf}
-\caption{Empirical risk control, adaptive core efficiency, and ensemble sensitivity on real HEST-1k cohorts (frozen UNI). \textbf{(A)} Realized missed-archetype CRC risk relative to target $\alpha = 0.20$: observed risk for the combined adaptive policy stays below $\alpha$ across all four evaluations (internal ccRCC, internal IDC, LOCO shift, and external Visium shift), whereas spatial-only sampling exceeds $\alpha$ under LOCO shift ($0.240$). \textbf{(B)} Patient-adaptive stopping versus fixed-budget certification of the \emph{exact same} selector across all four default-protocol cohorts ($-21\%$ on ccRCC, $-12.5\%$ on internal IDC, $-25\%$ under LOCO shift, and $0\%$ on external Visium). \textbf{(C)} Single-split (seed~42) ensemble sensitivity ($M = 1 \to 20$) illustrating lower IDC risk and higher ccRCC genetic correlation relative to a deterministic head ($M = 1$), though with non-monotonic variation at $M = 20$ on this single split.}
+\caption{Empirical risk control, adaptive core efficiency, and 5-split ensemble sensitivity on real HEST-1k cohorts (frozen UNI). \textbf{(A)} Realized missed-archetype CRC risk relative to target $\alpha = 0.20$: observed risk for the combined adaptive policy stays below $\alpha$ across all four evaluations (internal ccRCC, internal IDC, LOCO shift, and external Visium shift), whereas spatial-only sampling exceeds $\alpha$ under LOCO shift ($0.240$). \textbf{(B)} Patient-adaptive stopping versus fixed-budget certification of the \emph{exact same} selector across all four default-protocol cohorts ($-21\%$ on ccRCC, $-12.5\%$ on internal IDC, $-25\%$ under LOCO shift, and $0\%$ on external Visium). \textbf{(C)} Multi-seed (5-split) ensemble sensitivity ($M = 1 \to 20$): ensembles reduce mean IDC risk ($0.104 \to 0.090$) and increase ccRCC gene-projection correlation ($0.234 \to 0.341$ at $M = 10$).}
 \label{fig:results_overview}
 \end{figure*}
 
 \subsection{Track 1: Kidney ccRCC (10x Visium, 5 Patient-Disjoint Splits)}
 \label{sec:res_ccrcc}
 
-Table~\ref{tab:results_ccrcc} reports mean $\pm$ standard deviation over five patient-disjoint splits of the 24-patient kidney ccRCC cohort ($N_{\mathrm{train}} = 10$, $N_{\mathrm{cal}} = 8$, $N_{\mathrm{test}} = 6$; because the five splits resample the same $24$ patients, standard deviations quantify between-split variability rather than standard errors of independent samples). All selectors wrapped in marginal CRC maintain mean realized risk below $\alpha = 0.20$, with the combined adaptive policy attaining $0.053 \pm 0.050$ ($2.53 \pm 1.40$ cores) and molecular-only attaining $0.059 \pm 0.044$ ($2.20 \pm 1.00$ cores). Importantly, differences among strong selectors (farthest-point spatial, S2-omics-style morphology diversity, molecular-only, and combined adaptive) are small relative to between-split standard deviations at $N_{\mathrm{test}} = 6$. The clearest, consistent gain comes from the \emph{adaptive stopping layer itself}: relative to fixed-budget CRC of the exact same selector, adaptive stopping reduces mean cores from $3.20$ to $2.53$ ($-21\%$) for the combined policy and from $2.80$ to $2.20$ ($-21\%$) for molecular-only, with similar savings across every baseline.
+Table~\ref{tab:results_ccrcc} reports mean $\pm$ standard deviation over five patient-disjoint splits of the 24-patient kidney ccRCC cohort ($N_{\mathrm{train}} = 10$, $N_{\mathrm{cal}} = 8$, $N_{\mathrm{test}} = 6$; because the five splits resample the same $24$ patients, standard deviations quantify between-split variability rather than standard errors of independent samples). All selectors wrapped in marginal CRC maintain mean realized risk below $\alpha = 0.20$, with the combined adaptive policy attaining $0.053 \pm 0.050$ ($2.53 \pm 1.40$ cores) and molecular-only attaining $0.059 \pm 0.044$ ($2.20 \pm 1.00$ cores). Note that ST-Oracle exhibits a small non-zero CRC risk ($0.008 \pm 0.017$ at $1.00$ core) because on one split calibration certified $\widehat{\theta} = 0.02$ (1 core) while a single test patient required 2 cores, confirming that even the oracle obeys the locked threshold.
 
-As predicted by the finite-sample floor derived in Appendix~\ref{app:math_details} ($N_{\mathrm{cal}} \ge \lceil \log(0.10) / \log(0.80) \rceil = 11$ even at zero calibration loss), Hoeffding--Bentkus RCPS explicitly \emph{abstains} on all five splits at $N_{\mathrm{cal}} = 8$, confirming both the transparency of explicit abstention and the practical role of marginal CRC on moderate single-study cohorts.
+Paired patient-level bootstrap confidence intervals (Table~\ref{tab:bootstrap_ci}) confirm two central findings: (i) relative to fixed-budget CRC of the \emph{exact same} selector, adaptive stopping saves $+0.667$ cores per patient (95\% CI $[+0.333, +1.067]$, $-21\%$) with \textbf{zero realized risk penalty} ($\Delta = +0.000$, 95\% CI $[+0.000, +0.000]$; `0.053` vs.\ `0.053`); and (ii) pairwise risk and core differences between combined adaptive and strong baselines (farthest-point spatial, farthest-point $M=1$ deterministic stop, and S2-omics-style) all have 95\% CIs straddling zero. As predicted by the finite-sample floor ($N_{\mathrm{cal}} \ge \lceil \log(0.10)/\log(0.80) \rceil = 11$), Hoeffding--Bentkus RCPS explicitly \emph{abstains} on all five splits at $N_{\mathrm{cal}} = 8$.
 
 \begin{table}[t]
 \centering
-\caption{Track 1 (Kidney ccRCC, frozen UNI, mean $\pm$ std over 5 patient-disjoint splits, $\alpha = 0.20$, $\delta = 0.10$). Hoeffding--Bentkus (HB) RCPS properly abstains because $N_{\mathrm{cal}} = 8 < 11$.}
+\caption{Track 1 (Kidney ccRCC, frozen UNI, mean $\pm$ std over 5 patient-disjoint splits, $\alpha = 0.20$, $\delta = 0.10$). Hoeffding--Bentkus (HB) RCPS abstains because $N_{\mathrm{cal}} = 8 < 11$.}
 \label{tab:results_ccrcc}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3.5pt}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{lcccccc}
+\begin{tabular}{lccccccc}
 \toprule
-\textbf{Method} & \textbf{$L@B{=}2$} & \textbf{$L@B{=}4$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed $B$} & \textbf{HB Cores} \\
+\textbf{Method} & \textbf{$L@B{=}2$} & \textbf{$L@B{=}4$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed Risk} & \textbf{Fixed $B$} & \textbf{HB Cores} \\
 \midrule
-Random feasible & $0.123 \pm 0.042$ & $0.033 \pm 0.041$ & $0.109 \pm 0.098$ & $2.67 \pm 1.16$ & $3.00 \pm 0.89$ & \text{Abstain} \\
-Top-purity & $0.106 \pm 0.051$ & $0.054 \pm 0.032$ & $0.167 \pm 0.097$ & $2.17 \pm 1.26$ & $3.00 \pm 1.55$ & \text{Abstain} \\
-Farthest-point spatial & $0.069 \pm 0.039$ & $0.028 \pm 0.035$ & $0.058 \pm 0.048$ & $2.40 \pm 0.70$ & $3.00 \pm 0.63$ & \text{Abstain} \\
-Morphology diversity (S2-omics-style) & $0.047 \pm 0.046$ & $0.008 \pm 0.017$ & $0.074 \pm 0.044$ & $2.17 \pm 1.50$ & $2.40 \pm 0.80$ & \text{Abstain} \\
-Spatial-only ($\lambda=1$) & $0.121 \pm 0.072$ & $0.046 \pm 0.043$ & $0.084 \pm 0.054$ & $3.43 \pm 1.52$ & $4.00 \pm 1.26$ & \text{Abstain} \\
-Molecular-only ($\lambda=0$) & $0.082 \pm 0.085$ & $0.037 \pm 0.041$ & $0.059 \pm 0.044$ & $2.20 \pm 1.00$ & $2.80 \pm 1.60$ & \text{Abstain} \\
-\textbf{Combined adaptive (Proposed)} & $0.086 \pm 0.070$ & $0.042 \pm 0.041$ & $0.053 \pm 0.050$ & $2.53 \pm 1.40$ & $3.20 \pm 2.23$ & \text{Abstain} \\
-ST-Oracle (ceiling) & $0.000 \pm 0.000$ & $0.000 \pm 0.000$ & $0.008 \pm 0.017$ & $1.00 \pm 0.00$ & $1.00 \pm 0.00$ & \text{Abstain} \\
+Random feasible & $0.123 \pm 0.042$ & $0.033 \pm 0.041$ & $0.109 \pm 0.098$ & $2.67 \pm 1.16$ & $0.082 \pm 0.073$ & $3.00 \pm 0.89$ & \text{Abstain} \\
+Top-purity & $0.106 \pm 0.051$ & $0.054 \pm 0.032$ & $0.167 \pm 0.097$ & $2.17 \pm 1.26$ & $0.095 \pm 0.065$ & $3.00 \pm 1.55$ & \text{Abstain} \\
+Farthest-point spatial & $0.069 \pm 0.039$ & $0.028 \pm 0.035$ & $0.058 \pm 0.048$ & $2.40 \pm 0.70$ & $0.049 \pm 0.044$ & $3.00 \pm 0.63$ & \text{Abstain} \\
+Farthest-point ($M{=}1$ det.\ stop) & $0.069 \pm 0.039$ & $0.028 \pm 0.035$ & $0.049 \pm 0.044$ & $2.90 \pm 0.75$ & $0.049 \pm 0.044$ & $3.00 \pm 0.63$ & \text{Abstain} \\
+Morphology diversity (S2-omics-style) & $0.047 \pm 0.046$ & $0.008 \pm 0.017$ & $0.074 \pm 0.044$ & $2.17 \pm 1.50$ & $0.047 \pm 0.046$ & $2.40 \pm 0.80$ & \text{Abstain} \\
+Spatial-only ($\lambda=1$) & $0.121 \pm 0.072$ & $0.046 \pm 0.043$ & $0.084 \pm 0.054$ & $3.43 \pm 1.52$ & $0.073 \pm 0.049$ & $4.00 \pm 1.26$ & \text{Abstain} \\
+Molecular-only ($\lambda=0$) & $0.082 \pm 0.085$ & $0.037 \pm 0.041$ & $0.059 \pm 0.044$ & $2.20 \pm 1.00$ & $0.059 \pm 0.044$ & $2.80 \pm 1.60$ & \text{Abstain} \\
+\textbf{Combined adaptive (Proposed)} & $0.086 \pm 0.070$ & $0.042 \pm 0.041$ & $0.053 \pm 0.050$ & $2.53 \pm 1.40$ & $0.053 \pm 0.050$ & $3.20 \pm 2.23$ & \text{Abstain} \\
+ST-Oracle (ceiling) & $0.000 \pm 0.000$ & $0.000 \pm 0.000$ & $0.008 \pm 0.017$ & $1.00 \pm 0.00$ & $0.008 \pm 0.017$ & $1.00 \pm 0.00$ & \text{Abstain} \\
 \bottomrule
 \end{tabular}%
 }
@@ -45,27 +46,30 @@ ST-Oracle (ceiling) & $0.000 \pm 0.000$ & $0.000 \pm 0.000$ & $0.008 \pm 0.017$ 
 \label{sec:res_idc}
 
 \paragraph{Internal multi-cohort splits (31 unique patients).}
-With $N_{\mathrm{cal}} = 11$ eligible calibration patients across pooled ST-Net and HER2ST (Table~\ref{tab:results_idc_internal}; again, the five splits resample the same $31$ patients), both marginal CRC and high-probability Hoeffding--Bentkus RCPS are feasible. Under marginal CRC, all selectors maintain mean risk below $\alpha = 0.20$: molecular-only ($0.094 \pm 0.114$) and combined adaptive ($0.098 \pm 0.100$) exhibit lower mean realized risk than S2-omics-style morphology diversity ($0.165 \pm 0.141$) and spatial-only ($0.146 \pm 0.101$), while farthest-point spatial ($2.20 \pm 0.62$ cores, risk $0.112$) and morphology diversity ($2.45 \pm 0.73$ cores, risk $0.165$) require slightly fewer cores on average when wrapped in our adaptive layer. Across selectors, adaptive stopping again reduces cores relative to fixed-budget certification of the same selector ($2.80$ vs.\ $3.20$ for combined adaptive, $-12.5\%$; $2.85$ vs.\ $3.40$ for molecular-only, $-16.2\%$). Under Hoeffding--Bentkus RCPS, because $N_{\mathrm{cal}} = 11$ sits right at the zero-loss floor, certification requires zero observed calibration loss across all $11$ patients and therefore consumes nearly the entire maximum budget $B_{\max} = 8$ for combined adaptive ($6.97 \pm 0.91$ cores, certifying $5/5$ splits); farthest-point spatial requires notably fewer cores under both marginal CRC ($2.20$ vs.\ $2.80$) and HB RCPS ($4.04$ vs.\ $6.97$) at a small risk increase ($+0.014$ mean CRC risk), while top-purity abstains on four of five splits. This trade-off underscores both that high-probability HB certification is near-saturating at $N_{\mathrm{cal}} = 11$ and that pure geometric dispersion is a strong core-efficiency baseline when paired with our adaptive calibration wrapper.
+With $N_{\mathrm{cal}} = 11$ eligible calibration patients across pooled ST-Net and HER2ST (Table~\ref{tab:results_idc_internal}; the five splits resample the same $31$ patients), both marginal CRC and high-probability Hoeffding--Bentkus RCPS are feasible. Under marginal CRC, all selectors maintain mean risk below $\alpha = 0.20$: molecular-only ($0.094 \pm 0.114$) and combined adaptive ($0.098 \pm 0.100$) exhibit lower mean realized risk than S2-omics-style ($0.165 \pm 0.141$), spatial-only ($0.146 \pm 0.101$), and farthest-point with deterministic $M = 1$ stopping ($0.154 \pm 0.069$, vs.\ $0.112 \pm 0.067$ with ensemble stopping, indicating that ensemble averaging improves stopping reliability even for a fixed geometric selector).
+
+Paired bootstrap intervals (Table~\ref{tab:bootstrap_ci}) confirm that adaptive stopping saves $+0.400$ cores over fixed-budget certification of the same selector (95\% CI $[+0.100, +0.650]$, $-12.5\%$) with a small realized risk increase ($+0.013$, 95\% CI $[+0.000, +0.031]$; `0.098` vs.\ `0.085`). By contrast, farthest-point spatial requires significantly fewer cores than combined adaptive ($-0.600$ CRC cores, 95\% CI $[+0.375, +0.875]$ for Proposed $-$ FP; $4.04$ vs.\ $6.97$ HB cores) with a non-significant risk difference ($-0.015$, 95\% CI $[-0.087, +0.052]$). Under Hoeffding--Bentkus RCPS, because $N_{\mathrm{cal}} = 11$ sits right at the zero-loss floor, certification requires zero observed calibration loss across all $11$ patients and consumes nearly the full maximum budget $B_{\max} = 8$ for combined adaptive ($6.97 \pm 0.91$ cores, $5/5$ splits certified), while top-purity abstains on $4/5$ splits.
 
 \begin{table}[t]
 \centering
 \caption{Track 2 (Breast IDC Internal, frozen UNI, mean $\pm$ std over 5 patient-disjoint splits, $N_{\mathrm{cal}} = 11$, $\alpha = 0.20$, $\delta = 0.10$).}
 \label{tab:results_idc_internal}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3.5pt}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{lcccccc}
+\begin{tabular}{lccccccc}
 \toprule
-\textbf{Method} & \textbf{$L@B{=}2$} & \textbf{$L@B{=}4$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed $B$} & \textbf{HB Cores} \\
+\textbf{Method} & \textbf{$L@B{=}2$} & \textbf{$L@B{=}4$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed Risk} & \textbf{Fixed $B$} & \textbf{HB Cores} \\
 \midrule
-Random feasible & $0.127 \pm 0.026$ & $0.065 \pm 0.050$ & $0.110 \pm 0.025$ & $3.02 \pm 0.83$ & $3.40 \pm 1.02$ & $6.59 \pm 0.41$ \\
-Top-purity & $0.208 \pm 0.082$ & $0.065 \pm 0.043$ & $0.108 \pm 0.066$ & $3.23 \pm 1.21$ & $3.20 \pm 0.75$ & 6.75$^\dagger$ \\
-Farthest-point spatial & $0.108 \pm 0.055$ & $0.056 \pm 0.065$ & $0.112 \pm 0.067$ & $2.20 \pm 0.62$ & $2.40 \pm 0.49$ & $4.04 \pm 0.75$ \\
-Morphology diversity (S2-omics-style) & $0.123 \pm 0.049$ & $0.033 \pm 0.049$ & $0.165 \pm 0.141$ & $2.45 \pm 0.73$ & $3.00 \pm 0.63$ & $5.16 \pm 1.09$ \\
-Spatial-only ($\lambda=1$) & $0.125 \pm 0.081$ & $0.079 \pm 0.085$ & $0.146 \pm 0.101$ & $2.67 \pm 0.76$ & $3.20 \pm 1.47$ & $7.59 \pm 0.18$ \\
-Molecular-only ($\lambda=0$) & $0.117 \pm 0.116$ & $0.052 \pm 0.050$ & $0.094 \pm 0.114$ & $2.85 \pm 0.88$ & $3.40 \pm 1.20$ & $6.83 \pm 0.47$ \\
-\textbf{Combined adaptive (Proposed)} & $0.115 \pm 0.096$ & $0.060 \pm 0.044$ & $0.098 \pm 0.100$ & $2.80 \pm 0.84$ & $3.20 \pm 1.17$ & $6.97 \pm 0.91$ \\
-ST-Oracle (ceiling) & $0.000 \pm 0.000$ & $0.000 \pm 0.000$ & $0.000 \pm 0.000$ & $1.00 \pm 0.00$ & $1.00 \pm 0.00$ & $1.00 \pm 0.00$ \\
+Random feasible & $0.127 \pm 0.026$ & $0.065 \pm 0.050$ & $0.110 \pm 0.025$ & $3.02 \pm 0.83$ & $0.090 \pm 0.050$ & $3.40 \pm 1.02$ & $6.59 \pm 0.41$ \\
+Top-purity & $0.208 \pm 0.082$ & $0.065 \pm 0.043$ & $0.108 \pm 0.066$ & $3.23 \pm 1.21$ & $0.079 \pm 0.042$ & $3.20 \pm 0.75$ & 6.75$^\dagger$ \\
+Farthest-point spatial & $0.108 \pm 0.055$ & $0.056 \pm 0.065$ & $0.112 \pm 0.067$ & $2.20 \pm 0.62$ & $0.100 \pm 0.061$ & $2.40 \pm 0.49$ & $4.04 \pm 0.75$ \\
+Farthest-point ($M{=}1$ det.\ stop) & $0.108 \pm 0.055$ & $0.056 \pm 0.065$ & $0.154 \pm 0.069$ & $2.02 \pm 0.62$ & $0.100 \pm 0.061$ & $2.40 \pm 0.49$ & $4.04 \pm 1.05$ \\
+Morphology diversity (S2-omics-style) & $0.123 \pm 0.049$ & $0.033 \pm 0.049$ & $0.165 \pm 0.141$ & $2.45 \pm 0.73$ & $0.085 \pm 0.061$ & $3.00 \pm 0.63$ & $5.16 \pm 1.09$ \\
+Spatial-only ($\lambda=1$) & $0.125 \pm 0.081$ & $0.079 \pm 0.085$ & $0.146 \pm 0.101$ & $2.67 \pm 0.76$ & $0.117 \pm 0.091$ & $3.20 \pm 1.47$ & $7.59 \pm 0.18$ \\
+Molecular-only ($\lambda=0$) & $0.117 \pm 0.116$ & $0.052 \pm 0.050$ & $0.094 \pm 0.114$ & $2.85 \pm 0.88$ & $0.052 \pm 0.050$ & $3.40 \pm 1.20$ & $6.83 \pm 0.47$ \\
+\textbf{Combined adaptive (Proposed)} & $0.115 \pm 0.096$ & $0.060 \pm 0.044$ & $0.098 \pm 0.100$ & $2.80 \pm 0.84$ & $0.085 \pm 0.078$ & $3.20 \pm 1.17$ & $6.97 \pm 0.91$ \\
+ST-Oracle (ceiling) & $0.000 \pm 0.000$ & $0.000 \pm 0.000$ & $0.000 \pm 0.000$ & $1.00 \pm 0.00$ & $0.000 \pm 0.000$ & $1.00 \pm 0.00$ & $1.00 \pm 0.00$ \\
 \bottomrule
 \end{tabular}%
 }
@@ -73,140 +77,235 @@ ST-Oracle (ceiling) & $0.000 \pm 0.000$ & $0.000 \pm 0.000$ & $0.000 \pm 0.000$ 
 \parbox{\linewidth}{\scriptsize $^\dagger$Top-purity certified under Hoeffding--Bentkus RCPS on only 1 of 5 splits (4 abstentions).}
 \end{table}
 
-\paragraph{LOCO cohort shift (ST-Net $\to$ HER2ST).}
-Because patient-level exchangeability does not formally hold across distinct clinical cohorts, Table~\ref{tab:results_idc_loco} serves as an empirical robustness diagnostic rather than a formal guarantee. Trained and calibrated on ST-Net (23 patients) and tested on held-out HER2ST (8 patients), the observed risk of the combined adaptive policy remains below $\alpha$ ($0.094 < 0.20$) using $2.25$ cores ($25\%$ fewer than fixed-budget $B = 3$ for the same selector, and fewer than S2-omics-style morphology diversity at $3.38$ cores / fixed $B = 4$). Molecular-only records the lowest uncalibrated two-core loss ($L@B{=}2 = 0.062$) with $1.88$ cores, whereas farthest-point spatial uses $1.50$ cores at higher observed risk ($0.167$) and spatial-only exceeds $\alpha$ ($0.240$).
-
 \begin{table}[t]
 \centering
-\caption{Track 2 LOCO cohort shift (Train/Cal on ST-Net $\to$ Test on HER2ST, frozen UNI, $\alpha = 0.20$; empirical diagnostic where exchangeability does not formally hold).}
-\label{tab:results_idc_loco}
+\caption{Patient-level paired bootstrap 95\% confidence intervals (2{,}000 resamples) pooled across the 5 internal splits ($N = 30$ evaluations on ccRCC; $N = 40$ on IDC).}
+\label{tab:bootstrap_ci}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{lccccccc}
+\begin{tabular}{lcc|cc}
 \toprule
-\textbf{Method} & \textbf{$L@B{=}2$} & \textbf{$L@B{=}4$} & \textbf{CRC $\widehat{\theta}$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed $B$} & \textbf{HB Cores} \\
+& \multicolumn{2}{c|}{\textbf{Track 1: Kidney ccRCC ($N=30$)}} & \multicolumn{2}{c}{\textbf{Track 2: Breast IDC Int.\ ($N=40$)}} \\
+\textbf{Paired Comparison} & \textbf{Mean $\Delta$} & \textbf{95\% CI} & \textbf{Mean $\Delta$} & \textbf{95\% CI} \\
 \midrule
-Random feasible & 0.198 & 0.031 & 0.60 & 0.062 & 2.75 & 3 & \text{Abstain} \\
-Top-purity & 0.240 & 0.062 & 0.56 & 0.094 & 2.62 & 3 & \text{Abstain} \\
-Farthest-point spatial & 0.125 & 0.000 & 0.36 & 0.167 & 1.50 & 2 & \text{Abstain} \\
-Morphology diversity (S2-omics-style) & 0.104 & 0.073 & 0.68 & 0.073 & 3.38 & 4 & \text{Abstain} \\
-Spatial-only ($\lambda=1$) & 0.125 & 0.094 & 0.34 & 0.240 & 1.38 & 2 & \text{Abstain} \\
-Molecular-only ($\lambda=0$) & 0.062 & 0.062 & 0.50 & 0.104 & 1.88 & 2 & \text{Abstain} \\
-\textbf{Combined adaptive (Proposed)} & 0.125 & 0.031 & 0.60 & 0.094 & 2.25 & 3 & \text{Abstain} \\
-ST-Oracle (ceiling) & 0.000 & 0.000 & 0.02 & 0.000 & 1.00 & 1 & \text{Abstain} \\
+Fixed $B$ $-$ Adaptive cores (same selector, $>0$ saves) & $+0.667$ & $[+0.333,\; +1.067]$ & $+0.400$ & $[+0.100,\; +0.650]$ \\
+Risk $\Delta$: Adaptive $-$ Fixed $B$ (same selector) & $+0.000$ & $[+0.000,\; +0.000]$ & $+0.013$ & $[+0.000,\; +0.031]$ \\
+Risk $\Delta$: Proposed $-$ Farthest-point ($M{=}1$ det.) & $+0.003$ & $[-0.071,\; +0.081]$ & $-0.056$ & $[-0.142,\; +0.029]$ \\
+Cores $\Delta$: Proposed $-$ Farthest-point ($M{=}1$ det.) & $-0.367$ & $[-0.900,\; +0.167]$ & $+0.775$ & $[+0.550,\; +1.025]$ \\
+Risk $\Delta$: Proposed $-$ Farthest-point (ens.\ stop) & $-0.005$ & $[-0.079,\; +0.071]$ & $-0.015$ & $[-0.087,\; +0.052]$ \\
+Cores $\Delta$: Proposed $-$ Farthest-point (ens.\ stop) & $+0.133$ & $[-0.367,\; +0.667]$ & $+0.600$ & $[+0.375,\; +0.875]$ \\
+Risk $\Delta$: Proposed $-$ S2-omics-style & $-0.022$ & $[-0.101,\; +0.055]$ & $-0.067$ & $[-0.160,\; +0.025]$ \\
+Cores $\Delta$: Proposed $-$ S2-omics-style & $+0.367$ & $[-0.633,\; +1.267]$ & $+0.350$ & $[+0.000,\; +0.700]$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{LOCO cohort shift (ST-Net $\to$ HER2ST).}
+Because patient-level exchangeability does not formally hold across distinct clinical cohorts, Table~\ref{tab:results_idc_loco} serves as an empirical robustness diagnostic rather than a formal guarantee. Trained and calibrated on ST-Net (23 patients) and tested on held-out HER2ST (8 patients), the observed risk of the combined adaptive policy stays below $\alpha$ ($0.094$ vs.\ $0.062$ for fixed $B = 3$) while reducing cores from $3.00$ to $2.25$ ($-25\%$, vs.\ $3.38$ cores for S2-omics-style). Per-patient inspection across the 8 HER2ST patients shows zero loss on 6/8 patients (Patients A--E, G) with errors concentrated on Patients F ($0.250$, 3 cores) and H ($0.500$, 2 cores). Molecular-only records the lowest uncalibrated two-core loss ($L@B{=}2 = 0.062$), whereas spatial-only exceeds $\alpha$ ($0.240$).
+
+\begin{table}[t]
+\centering
+\caption{Track 2 LOCO cohort shift (Train/Cal on ST-Net $\to$ Test on HER2ST, $n = 8$, frozen UNI, $\alpha = 0.20$; empirical diagnostic without formal exchangeability guarantee).}
+\label{tab:results_idc_loco}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+\textbf{Method} & \textbf{$L@B{=}2$} & \textbf{$L@B{=}4$} & \textbf{CRC $\widehat{\theta}$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed Risk} & \textbf{Fixed $B$} & \textbf{HB Cores} \\
+\midrule
+Random feasible & 0.198 & 0.031 & 0.60 & 0.062 & 2.75 & 0.062 & 3 & \text{Abstain} \\
+Top-purity & 0.240 & 0.062 & 0.56 & 0.094 & 2.62 & 0.062 & 3 & \text{Abstain} \\
+Farthest-point spatial & 0.125 & 0.000 & 0.36 & 0.167 & 1.50 & 0.125 & 2 & \text{Abstain} \\
+Farthest-point ($M{=}1$ det.\ stop) & 0.125 & 0.000 & 0.32 & 0.167 & 1.50 & 0.125 & 2 & \text{Abstain} \\
+Morphology diversity (S2-omics-style) & 0.104 & 0.073 & 0.68 & 0.073 & 3.38 & 0.073 & 4 & \text{Abstain} \\
+Spatial-only ($\lambda=1$) & 0.125 & 0.094 & 0.34 & 0.240 & 1.38 & 0.125 & 2 & \text{Abstain} \\
+Molecular-only ($\lambda=0$) & 0.062 & 0.062 & 0.50 & 0.104 & 1.88 & 0.062 & 2 & \text{Abstain} \\
+\textbf{Combined adaptive (Proposed)} & 0.125 & 0.031 & 0.60 & 0.094 & 2.25 & 0.062 & 3 & \text{Abstain} \\
+ST-Oracle (ceiling) & 0.000 & 0.000 & 0.02 & 0.000 & 1.00 & 0.000 & 1 & \text{Abstain} \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
 \paragraph{External cross-platform shift (Legacy ST $200\,\mu\text{m} \to$ 10x Visium $100\,\mu\text{m}$).}
-Table~\ref{tab:results_idc_external} evaluates zero-retraining transfer from the 31 legacy ST patients to the 5 external 10x Visium IDC patients ($10\times$ higher spot density; again a preliminary empirical shift audit with no formal statistical guarantee). Thanks to the platform-invariant core-fraction calibrator (Appendix~\ref{app:math_details}), observed risk for the combined adaptive policy stays below $\alpha$ ($0.117 < 0.20$) at $2.00$ cores; however, because fixed-budget certification also selects $B = 2$ here, adaptive stopping yields $0\%$ core reduction over fixed $B$ on these 5 external slides, and our policy records higher observed risk ($0.117$) than S2-omics-style ($0.000$ at $2.00$ cores) and farthest-point/molecular-only ($0.000$ at $2.40$--$2.60$ cores). Meanwhile, our policy remains certifiable on the source calibration cohort under Hoeffding--Bentkus RCPS ($7.20$ cores) where S2-omics-style and top-purity abstain. Given $n = 5$ external patients, these shifted outcomes are reported strictly as preliminary diagnostics rather than proof of cross-platform superiority.
+Table~\ref{tab:results_idc_external} evaluates zero-retraining transfer from the 31 legacy ST patients to the 5 external 10x Visium IDC patients ($10\times$ higher spot density; preliminary shift audit with no formal guarantee). Observed risk for the combined adaptive policy stays below $\alpha$ ($0.117 < 0.20$) at $2.00$ cores; however, because fixed-budget certification also selects $B = 2$ (Fixed Risk $0.117$), adaptive stopping yields $0\%$ core reduction here, and our policy records higher observed risk ($0.117$) than S2-omics-style ($0.000$ at $2.00$ cores) and farthest-point/molecular-only ($0.000$ at $2.40$--$2.60$ cores). Per-patient auditing (Table~\ref{tab:per_patient_external}) reveals that the $0.117$ risk arises from two slides (\texttt{TENX39}: $1/3$ missed; \texttt{TENX68}: $1/4$ missed), while \texttt{BlockA}, \texttt{NCBI776}, and \texttt{TENX53} achieve $0.000$ loss. Meanwhile, farthest-point with $M = 1$ deterministic stopping degrades from $0.000$ to $0.117$ risk, and S2-omics-style abstains under source HB RCPS while combined adaptive certifies ($7.20$ cores).
 
 \begin{table}[t]
 \centering
-\caption{Track 2 external cross-platform shift (Train/Cal on Legacy ST $200\,\mu\text{m}$ $\to$ 5 external 10x Visium patients, frozen UNI, $\alpha = 0.20$; empirical diagnostic without formal exchangeability guarantee).}
+\caption{Track 2 external cross-platform shift (Train/Cal on Legacy ST $200\,\mu\text{m}$ $\to$ 5 external 10x Visium patients, frozen UNI, $\alpha = 0.20$; preliminary diagnostic without formal guarantee).}
 \label{tab:results_idc_external}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+\textbf{Method} & \textbf{$L@B{=}2$} & \textbf{$L@B{=}4$} & \textbf{CRC $\widehat{\theta}$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed Risk} & \textbf{Fixed $B$} & \textbf{HB Cores} \\
+\midrule
+Random feasible & 0.117 & 0.000 & 0.66 & 0.000 & 4.40 & 0.000 & 4 & 6.20 \\
+Top-purity & 0.133 & 0.067 & 0.56 & 0.067 & 3.20 & 0.067 & 3 & \text{Abstain} \\
+Farthest-point spatial & 0.067 & 0.000 & 0.52 & 0.000 & 2.40 & 0.067 & 2 & 6.40 \\
+Farthest-point ($M{=}1$ det.\ stop) & 0.067 & 0.000 & 0.50 & 0.117 & 1.60 & 0.067 & 2 & 5.00 \\
+Morphology diversity (S2-omics-style) & 0.000 & 0.000 & 0.44 & 0.000 & 2.00 & 0.000 & 2 & \text{Abstain} \\
+Spatial-only ($\lambda=1$) & 0.133 & 0.000 & 0.44 & 0.067 & 2.20 & 0.133 & 2 & 8.00 \\
+Molecular-only ($\lambda=0$) & 0.050 & 0.000 & 0.58 & 0.000 & 2.60 & 0.000 & 3 & 7.80 \\
+\textbf{Combined adaptive (Proposed)} & 0.117 & 0.000 & 0.46 & 0.117 & 2.00 & 0.117 & 2 & 7.20 \\
+ST-Oracle (ceiling) & 0.000 & 0.000 & 0.02 & 0.000 & 1.00 & 0.000 & 1 & 1.00 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Per-patient external cross-platform breakdown on the 5 held-out 10x Visium IDC patients.}
+\label{tab:per_patient_external}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lccccccc}
 \toprule
-\textbf{Method} & \textbf{$L@B{=}2$} & \textbf{$L@B{=}4$} & \textbf{CRC $\widehat{\theta}$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed $B$} & \textbf{HB Cores} \\
+\textbf{Patient ID} & \textbf{$|\mathcal{A}_i^+|$} & \textbf{Prop.\ Cores} & \textbf{Prop.\ Loss} & \textbf{S2 Cores} & \textbf{S2 Loss} & \textbf{FP Cores} & \textbf{FP Loss} \\
 \midrule
-Random feasible & 0.117 & 0.000 & 0.66 & 0.000 & 4.40 & 4 & 6.20 \\
-Top-purity & 0.133 & 0.067 & 0.56 & 0.067 & 3.20 & 3 & \text{Abstain} \\
-Farthest-point spatial & 0.067 & 0.000 & 0.52 & 0.000 & 2.40 & 2 & 6.40 \\
-Morphology diversity (S2-omics-style) & 0.000 & 0.000 & 0.44 & 0.000 & 2.00 & 2 & \text{Abstain} \\
-Spatial-only ($\lambda=1$) & 0.133 & 0.000 & 0.44 & 0.067 & 2.20 & 2 & 8.00 \\
-Molecular-only ($\lambda=0$) & 0.050 & 0.000 & 0.58 & 0.000 & 2.60 & 3 & 7.80 \\
-\textbf{Combined adaptive (Proposed)} & 0.117 & 0.000 & 0.46 & 0.117 & 2.00 & 2 & 7.20 \\
-ST-Oracle (ceiling) & 0.000 & 0.000 & 0.02 & 0.000 & 1.00 & 1 & 1.00 \\
+Visium\_IDC::BlockA & 2 & 2 & 0.000 & 2 & 0.000 & 2 & 0.000 \\
+Visium\_IDC::NCBI776 & 3 & 2 & 0.000 & 2 & 0.000 & 3 & 0.000 \\
+Visium\_IDC::TENX39 & 3 & 2 & 0.333 & 2 & 0.000 & 2 & 0.000 \\
+Visium\_IDC::TENX53 & 3 & 2 & 0.000 & 2 & 0.000 & 2 & 0.000 \\
+Visium\_IDC::TENX68 & 4 & 2 & 0.250 & 2 & 0.000 & 3 & 0.000 \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\subsection{Single-Split Sensitivity and Ablation Studies}
+\subsection{Patient-Level Noisy-OR Calibration, Strict Regime, and Multi-Seed Ablations}
 \label{sec:res_ablations}
 
-Table~\ref{tab:ablations_both} reports single-split sensitivity sweeps (seed~42; note that default-row values differ from the 5-seed means in Tables~\ref{tab:results_ccrcc}--\ref{tab:results_idc_internal} because only split~42 is swept here):
+\paragraph{Patient-level noisy-OR calibration audit (Brier and ECE).}
+Table~\ref{tab:noisy_or_cal} audits the ensemble noisy-OR surrogate $\overline{C}_{i,a}(S_{i,k})$ directly against binary ground-truth ST capture across $k \in \{1, \dots, 4\}$ cores on held-out test patients. At $k = 1$, core-level logistic calibration aligns closely with empirical capture ($0.352$ vs.\ $0.400$ on ccRCC; $0.318$ vs.\ $0.367$ on IDC; Brier $0.196$ and $0.165$). As more cores are added ($k = 2 \to 4$), spatial correlation across tissue cores causes noisy-OR to become progressively optimistic ($0.715$ vs.\ $0.522$ at $k = 4$ on ccRCC; $0.656$ vs.\ $0.471$ on IDC; overall ECE $0.132$ and $0.095$). Crucially, this confirms why noisy-OR should be treated strictly as a monotone submodular surrogate and why Stage~4 offline calibration against \emph{true ST loss} is indispensable to absorb multi-core miscalibration without invalidating risk control.
+
+\begin{table}[t]
+\centering
+\caption{Patient-level noisy-OR capture calibration audit comparing predicted $\overline{C}_{i,a}(S_{i,k})$ against ground-truth binary ST capture (pooled across 5 internal splits).}
+\label{tab:noisy_or_cal}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc|cccc}
+\toprule
+& \multicolumn{4}{c|}{\textbf{Track 1: Kidney ccRCC}} & \multicolumn{4}{c}{\textbf{Track 2: Breast IDC Internal}} \\
+\textbf{Slice} & \textbf{Pred.\ $\overline{C}$} & \textbf{Emp.\ Rate} & \textbf{Brier} & \textbf{ECE} & \textbf{Pred.\ $\overline{C}$} & \textbf{Emp.\ Rate} & \textbf{Brier} & \textbf{ECE} \\
+\midrule
+Overall ($k \in \{1..4\}$) & 0.559 & 0.468 & 0.217 & 0.132 & 0.510 & 0.429 & 0.176 & 0.095 \\
+$k = 1$ core & 0.352 & 0.400 & 0.196 & 0.163 & 0.318 & 0.367 & 0.165 & 0.115 \\
+$k = 2$ cores & 0.530 & 0.450 & 0.209 & 0.161 & 0.481 & 0.429 & 0.160 & 0.116 \\
+$k = 3$ cores & 0.640 & 0.500 & 0.219 & 0.171 & 0.584 & 0.450 & 0.178 & 0.155 \\
+$k = 4$ cores & 0.715 & 0.522 & 0.243 & 0.211 & 0.656 & 0.471 & 0.200 & 0.197 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Demanding strict regime ($\alpha = 0.10$, $\tau_{\mathrm{cap}} = 3$ spots, 5 splits).}
+Because random 2-core selection already stays below $\alpha = 0.20$ under $\tau_{\mathrm{cap}} = 1$, we stress-tested all methods under a strictly harder regime requiring $\ge 3$ spots per captured archetype at target risk $\alpha = 0.10$. On ccRCC ($N_{\mathrm{cal}} = 8 < \alpha^{-1} - 1 = 9$), marginal CRC properly abstains for every method while uncalibrated $L@B{=}2$ rises to $0.191$ (Random) and $0.219$ (Top-purity) versus $0.135$ (Proposed) and $0.078$ (S2-omics-style). On breast IDC ($N_{\mathrm{cal}} = 11$, Table~\ref{tab:results_idc_strict}), random 2-core selection fails badly ($L@B{=}2 = 0.269$, $L@B{=}4 = 0.154 > 0.10$) and abstains alongside top-purity, spatial-only, and molecular-only. Combined adaptive attains the lowest uncalibrated 2-core loss ($L@B{=}2 = 0.244$) and certifies on $1/5$ splits with risk $0.094 < 0.10$ at $7.25$ cores versus $8.00$ fixed ($+0.750$ cores saved, 95\% CI $[+0.125, +1.500]$; risk delta $+0.031$ $[0.000, +0.094]$), while farthest-point certifies at $6.00$ ($M=1$: $4.75$) cores and S2-omics-style at $7.62$ cores.
+
+\begin{table}[t]
+\centering
+\caption{Demanding strict regime on Track 2 (Breast IDC Internal, $\alpha = 0.10$, $\tau_{\mathrm{cap}} = 3$ spots, 5 splits). On ccRCC ($N_{\mathrm{cal}} = 8 < 9$), CRC properly abstains for all methods.}
+\label{tab:results_idc_strict}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Method} & \textbf{$L@B{=}2$} & \textbf{$L@B{=}4$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed Risk} & \textbf{Fixed $B$} & \textbf{HB Cores} \\
+\midrule
+Random feasible & $0.269 \pm 0.070$ & $0.154 \pm 0.061$ & \text{Abstain} & \text{Abstain} & \text{Abstain} & \text{Abstain} & \text{Abstain} \\
+Top-purity & $0.333 \pm 0.076$ & $0.177 \pm 0.062$ & \text{Abstain} & \text{Abstain} & \text{Abstain} & \text{Abstain} & \text{Abstain} \\
+Farthest-point spatial & $0.296 \pm 0.053$ & $0.146 \pm 0.068$ & 0.094 & 6.00 & 0.094 & 5.00 & \text{Abstain} \\
+Farthest-point ($M{=}1$ det.\ stop) & $0.296 \pm 0.053$ & $0.146 \pm 0.068$ & 0.094 & 4.75 & 0.094 & 5.00 & \text{Abstain} \\
+Morphology diversity (S2-omics-style) & $0.256 \pm 0.048$ & $0.138 \pm 0.034$ & 0.094 & 7.62 & 0.094 & 8.00 & \text{Abstain} \\
+Spatial-only ($\lambda=1$) & $0.277 \pm 0.079$ & $0.175 \pm 0.075$ & \text{Abstain} & \text{Abstain} & \text{Abstain} & \text{Abstain} & \text{Abstain} \\
+Molecular-only ($\lambda=0$) & $0.250 \pm 0.086$ & $0.148 \pm 0.091$ & \text{Abstain} & \text{Abstain} & \text{Abstain} & \text{Abstain} & \text{Abstain} \\
+\textbf{Combined adaptive (Proposed)} & $0.244 \pm 0.097$ & $0.165 \pm 0.089$ & 0.094 & 7.25 & 0.062 & 8.00 & \text{Abstain} \\
+ST-Oracle (ceiling) & $0.017 \pm 0.020$ & $0.017 \pm 0.020$ & 0.000 & 3.00 & 0.000 & 2.00 & \text{Abstain} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Multi-seed ablations across ensemble size ($M$) and archetype count ($A$).}
+Table~\ref{tab:ablations_multiseed} replaces single-split sensitivity sweeps with full 5-split averages across $M \in \{1, 5, 10, 20\}$ and $A \in \{4, 6, 8\}$ (with $A = 6$ fixed \emph{a priori}):
 \begin{itemize}
-  \item \textbf{Objective trade-off ($\lambda$):} On this split, removing molecular guidance ($\lambda = 1.00$) inflates ccRCC cores to $4.83$ (fixed $B = 6$) and yields $0.229 > \alpha$ on breast IDC, whereas $\lambda \in \{0.00, 0.25\}$ keeps observed risk at $0.000$--$0.042$.
-  \item \textbf{Ensemble size ($M$):} Compared with a deterministic single head ($M = 1$), ensembles ($M \in \{10, 20\}$) show higher ccRCC gene correlation ($0.240$ at $M = 10$ vs.\ $0.048$ at $M = 1$) and lower IDC risk ($0.042$ vs.\ $0.188$), although single-split results are non-monotonic across $M \in \{5, 10, 20\}$ on ccRCC, reflecting split-level variance.
-  \item \textbf{Archetype granularity ($A$) and capture threshold ($\tau_{\mathrm{cap}}$):} Performance varies meaningfully with the event definition: although $A = 6$ was fixed \emph{a priori} before running any sweep (not chosen from seed~42), on this single IDC split ($N_{\mathrm{test}} = 8$) $A = 6$ achieves lower risk ($0.042$) than $A = 4$ ($0.208$) or $A = 8$ ($0.212$)---illustrating that marginal CRC bounds \emph{expected} risk across splits rather than preventing slight single-split fluctuations above $0.20$ when $N_{\mathrm{test}} = 8$ (where a single missed archetype on one patient shifts test risk by $\sim 0.02$--$0.03$). Tightening capture from $\tau_{\mathrm{cap}} = 1$ to $3$ spots increases core demand while widening adaptive savings over fixed-budget certification ($3.50$ vs.\ $5$ cores on ccRCC, $-30\%$ on seed~42; $5.62$ vs.\ $6$ on IDC).
+  \item \textbf{Ensemble size ($M$):} Averaged across 5 splits, ensembles ($M \in \{10, 20\}$) consistently lower mean CRC risk compared with a deterministic single head ($M = 1$) on both ccRCC ($0.073 \to 0.053$) and breast IDC ($0.104 \to 0.090$--$0.098$), while substantially raising H\&E-to-gene correlation on ccRCC ($0.234 \to 0.341$ at $M = 10$) and IDC ($0.214 \to 0.246$).
+  \item \textbf{Archetype granularity ($A$):} Across all 5 splits, marginal CRC maintains mean realized risk strictly below $\alpha = 0.20$ for \emph{every} tested archetype count on both tracks: $0.000$ ($A=4$), $0.053$ ($A=6$), and $0.070$ ($A=8$) on ccRCC, and $0.150$ ($A=4$), $0.098$ ($A=6$), and $0.109$ ($A=8$) on IDC. This confirms that single-split fluctuations observed on seed~42 alone do not reflect structural failure of the calibration layer.
 \end{itemize}
 
 \begin{table}[t]
 \centering
-\caption{Single-split (seed~42) sensitivity across objective weight ($\lambda$), ensemble size ($M$), archetype count ($A$), and capture threshold ($\tau_{\mathrm{cap}}$) on Track 1 (ccRCC) and Track 2 (IDC Internal). Values correspond to seed~42 alone rather than the 5-seed averages in Tables~\ref{tab:results_ccrcc}--\ref{tab:results_idc_internal}.}
-\label{tab:ablations_both}
+\caption{Multi-seed (5-split) ablations across ensemble size ($M \in \{1, 5, 10, 20\}$) and archetype granularity ($A \in \{4, 6, 8\}$) on Track 1 (ccRCC) and Track 2 (IDC Internal) at $\alpha = 0.20$.}
+\label{tab:ablations_multiseed}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3.5pt}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{lccccc|ccccc}
+\begin{tabular}{lcccc|cccc}
 \toprule
-& \multicolumn{5}{c|}{\textbf{Track 1: Kidney ccRCC (Seed 42)}} & \multicolumn{5}{c}{\textbf{Track 2: Breast IDC Int.\ (Seed 42)}} \\
-\textbf{Setting} & $L@2$ & Risk & Cores & Fix $B$ & Gene $r$ & $L@2$ & Risk & Cores & Fix $B$ & Gene $r$ \\
+& \multicolumn{4}{c|}{\textbf{Track 1: Kidney ccRCC (5 splits)}} & \multicolumn{4}{c}{\textbf{Track 2: Breast IDC Int.\ (5 splits)}} \\
+\textbf{Setting} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed $B$} & \textbf{Gene $r$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed $B$} & \textbf{Gene $r$} \\
 \midrule
-$\lambda = 0.00$ & 0.172 & 0.033 & 3.00 & 4 & 0.221 & 0.083 & 0.000 & 3.38 & 4 & 0.291 \\
-$\lambda = 0.25$ (default) & 0.139 & 0.000 & 3.67 & 4 & 0.240 & 0.125 & 0.042 & 3.88 & 4 & 0.269 \\
-$\lambda = 0.50$ & 0.172 & 0.083 & 3.00 & 4 & 0.219 & 0.271 & 0.187 & 3.38 & 3 & 0.287 \\
-$\lambda = 0.75$ & 0.056 & 0.000 & 2.33 & 3 & 0.204 & 0.115 & 0.115 & 4.38 & 5 & 0.291 \\
-$\lambda = 1.00$ (spatial-only) & 0.225 & 0.042 & 4.83 & 6 & 0.400 & 0.146 & 0.229 & 2.25 & 2 & 0.233 \\
+Ensemble $M = 1$ & $0.073 \pm 0.024$ & $2.57 \pm 1.09$ & $3.00 \pm 1.55$ & $0.234 \pm 0.185$ & $0.104 \pm 0.078$ & $2.98 \pm 0.74$ & $3.20 \pm 0.98$ & $0.214 \pm 0.101$ \\
+Ensemble $M = 5$ & $0.090 \pm 0.067$ & $1.96 \pm 0.51$ & $2.50 \pm 0.50$ & $0.307 \pm 0.129$ & $0.106 \pm 0.108$ & $2.62 \pm 0.76$ & $3.00 \pm 1.10$ & $0.250 \pm 0.089$ \\
+Ensemble $M = 10$ (default) & $0.053 \pm 0.050$ & $2.53 \pm 1.40$ & $3.20 \pm 2.23$ & $0.341 \pm 0.120$ & $0.098 \pm 0.100$ & $2.80 \pm 0.84$ & $3.20 \pm 1.17$ & $0.246 \pm 0.067$ \\
+Ensemble $M = 20$ & $0.053 \pm 0.056$ & $2.04 \pm 0.77$ & $2.50 \pm 1.12$ & $0.322 \pm 0.131$ & $0.090 \pm 0.106$ & $2.80 \pm 0.88$ & $3.20 \pm 0.75$ & $0.242 \pm 0.081$ \\
 \midrule
-Ensemble $M = 1$ (det.) & 0.042 & 0.042 & 3.00 & 3 & 0.048 & 0.188 & 0.188 & 2.38 & 3 & 0.240 \\
-Ensemble $M = 5$ & 0.172 & 0.172 & 2.17 & 3 & 0.159 & 0.125 & 0.083 & 3.62 & 3 & 0.306 \\
-Ensemble $M = 10$ (default) & 0.139 & 0.000 & 3.67 & 4 & 0.240 & 0.125 & 0.042 & 3.88 & 4 & 0.269 \\
-Ensemble $M = 20$ & 0.117 & 0.083 & 2.50 & 3 & 0.185 & 0.125 & 0.042 & 3.50 & 4 & 0.299 \\
-\midrule
-Archetypes $A = 4$ & 0.000 & 0.000 & 1.50 & 2 & 0.028 & 0.208 & 0.208 & 2.00 & 2 & 0.126 \\
-Archetypes $A = 6$ (default) & 0.139 & 0.000 & 3.67 & 4 & 0.240 & 0.125 & 0.042 & 3.88 & 4 & 0.269 \\
-Archetypes $A = 8$ & 0.033 & 0.033 & 3.50 & 4 & 0.299 & 0.181 & 0.212 & 2.12 & 3 & 0.276 \\
-\midrule
-Capture $\tau_{\mathrm{cap}} = 1$ spot & 0.139 & 0.000 & 3.67 & 4 & 0.240 & 0.125 & 0.042 & 3.88 & 4 & 0.269 \\
-Capture $\tau_{\mathrm{cap}} = 3$ spots & 0.239 & 0.000 & 3.50 & 5 & 0.197 & 0.292 & 0.073 & 5.62 & 6 & 0.269 \\
+Archetypes $A = 4$ & $0.000 \pm 0.000$ & $2.93 \pm 2.00$ & $2.80 \pm 1.47$ & $0.290 \pm 0.158$ & $0.150 \pm 0.114$ & $1.60 \pm 0.38$ & $1.80 \pm 0.40$ & $0.165 \pm 0.080$ \\
+Archetypes $A = 6$ (default) & $0.053 \pm 0.050$ & $2.53 \pm 1.40$ & $3.20 \pm 2.23$ & $0.341 \pm 0.120$ & $0.098 \pm 0.100$ & $2.80 \pm 0.84$ & $3.20 \pm 1.17$ & $0.246 \pm 0.067$ \\
+Archetypes $A = 8$ & $0.070 \pm 0.037$ & $2.03 \pm 0.87$ & $2.20 \pm 0.98$ & $0.336 \pm 0.087$ & $0.109 \pm 0.074$ & $3.12 \pm 0.74$ & $3.20 \pm 0.75$ & $0.244 \pm 0.054$ \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\subsection{Stage 5 Explanations Audit: Favorable and Unfavorable Outcomes}
+\subsection{Stage 5 Explanations Audit and Chance Controls}
 \label{sec:res_explainability}
 
-Table~\ref{tab:explainability_audit} and Figure~\ref{fig:explainability_results} audit H\&E-only explanations against held-out ST expression across all three regimes, highlighting both strengths and clear failure modes:
+Table~\ref{tab:explainability_audit} and Figure~\ref{fig:explainability_results} audit H\&E-only explanations against held-out ST expression and explicit null controls (random gene permutations and constant training-mean centroid predictions), highlighting both above-chance signals and clear failure modes:
 \begin{itemize}
-  \item \textbf{Internal tracks (ccRCC and IDC):} On kidney ccRCC, our policy yields higher differential-gene correlation between selected core $x$ and rejected neighbor $z$ ($r = +0.181$ vs.\ $+0.100$ for S2-omics-style; chance expectation $0.000$), higher ensemble marker stability (Jaccard $0.407$ vs.\ $0.338$), and positive disagreement--error alignment ($r = +0.282$ vs.\ $+0.182$). However, S2-omics-style shows higher overall gene-signature correlation ($0.347$ vs.\ $0.240$) and non-zero swap loss degradation ($0.065$ vs.\ $0.000$, because at $\theta = 0.76$ the remaining ccRCC cores already redundantly covered all archetypes). Crucially, across all internal and external tracks, top-20 differential marker recall ($0.055$--$0.077$ for the proposed policy) falls \emph{at or below} the uniform random-chance expectation ($20 / 250 = 0.080$), showing that fine-grained top-20 marker lists between closely spaced neighboring cores are not reliably recovered from H\&E centroid projections alone. On internal breast IDC, our policy achieves positive swap loss degradation ($+0.008$ vs.\ $-0.012$) and slightly higher stability ($0.411$ vs.\ $0.397$), \emph{but} disagreement--error correlation is negative for both methods ($-0.342$ and $-0.465$), showing that ensemble variance on legacy ST does not reliably rank in-domain core-level gene error.
-  \item \textbf{External cross-platform shift (5 Visium patients):} Under zero-retraining transfer from $200\,\mu\text{m}$ legacy ST to $100\,\mu\text{m}$ external Visium, point-wise H\&E-to-gene correlation collapses near zero ($r = +0.040$, vs.\ $-0.033$ for S2-omics-style) and mean swap degradation is negative ($-0.033$). Computed at the core level across the $10$ audited held-out test cores from these $5$ external patients (clustered at $2$ cores/patient, hence not statistically independent, though completely separate from training), ensemble disagreement correlates with true projection error ($r = +0.696$), and swap-advantage correlation is positive ($r = +0.362$ vs.\ $-0.306$). However, because S2-omics-style exhibits a comparable disagreement--error correlation ($r = +0.676$) and $10$ clustered cores from $5$ patients carry wide uncertainty, this shift-detection signal appears linked to the UNI--softmax ensemble itself rather than unique to our selector and remains preliminary.
-  \item \textbf{Qualitative biological readouts:} Despite modest top-20 recall across all 250 genes, per-patient contrastive differentials $\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$ (Figure~\ref{fig:explainability_results}C) surface recognizable tumor biology from H\&E alone: invasion/remodeling (\emph{IGFBP1}, \emph{CTHRC1}, \emph{MMP7}), MHC immune (\emph{HLA-C}, \emph{HLA-DRB1}), and plasma-cell/TLS immunoglobulin (\emph{IGKV4-1} \cite{meylan2022tertiary}) markers in ccRCC, and lipogenic/HER2-amplicon (\emph{FASN}, \emph{SCD}, \emph{PSMD3}) versus stromal (\emph{FN1}, \emph{MUC1}) markers in breast IDC.
+  \item \textbf{Internal tracks vs.\ null controls:} Global H\&E-projected gene signatures (constrained to the rank $\le A = 6$ centroid subspace) achieve modest but clearly above-chance Pearson correlation internally: $+0.240$ on ccRCC (5-split mean $0.341$, vs.\ random permutation $+0.004$ and constant mean-centroid $-0.048$) and $+0.269$ on IDC (vs.\ random $+0.016$ and mean-centroid $-0.027$). On ccRCC, differential-gene correlation between selected core $x$ and rejected neighbor $z$ also exceeds random permutation ($+0.181$ vs.\ $+0.011$, and $+0.100$ for S2-omics-style). However, across \emph{all} tracks, top-20 differential marker recall ($0.055$--$0.077$) falls \emph{at or below} the uniform random-chance expectation ($20 / 250 = 0.080$), showing that fine-grained top-20 marker lists between closely spaced neighboring cores are not reliably recovered. Moreover, swap loss degradation is $0.000$ on ccRCC (because remaining cores at $\theta = 0.76$ redundantly cover all archetypes), and internal IDC disagreement--error correlation is negative for both methods ($-0.342$ and $-0.465$).
+  \item \textbf{External cross-platform shift (5 Visium patients):} Under zero-retraining transfer from $200\,\mu\text{m}$ legacy ST to $100\,\mu\text{m}$ external Visium, point-wise H\&E-to-gene correlation collapses near zero ($+0.040$, vs.\ random $+0.004$ and mean-centroid $-0.178$) and mean swap degradation is negative ($-0.033$). Computed across the $10$ audited test cores clustered within these $5$ patients (non-independent observations), ensemble disagreement correlates with projection error ($r = +0.696$), but because S2-omics-style shows a nearly identical correlation ($r = +0.676$), this signal reflects the UNI--softmax predictor itself and remains preliminary.
+  \item \textbf{Illustrative biological readouts:} Consistent with the above-chance global correlation but chance-level top-20 differential recall, per-patient differentials $\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$ (Figure~\ref{fig:explainability_results}C) provide qualitative illustrations of recognizable tumor and immune genes (\emph{IGFBP1}, \emph{CTHRC1}, \emph{MMP7}, \emph{IGKV4-1} \cite{meylan2022tertiary} in ccRCC; \emph{FASN}, \emph{SCD}, \emph{PSMD3}, \emph{FN1} in IDC) rather than statistically enriched marker recovery.
 \end{itemize}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig3_explainability_audit.pdf}
-\caption{Stage~5 explanations audit grounded against held-out ST expression. \textbf{(A)} Selected internal audit metrics comparing the proposed policy against S2-omics-style selection (complete favorable and unfavorable metrics appear in Table~\ref{tab:explainability_audit}). \textbf{(B)} Cross-platform shift audit ($n = 5$ external Visium patients): direct gene projection collapses ($r = +0.040$), while ensemble disagreement correlates with projection error for both methods ($r = +0.696$ vs.\ $+0.676$). \textbf{(C)} Example H\&E-only contrastive marker differentials ($\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$) in kidney ccRCC and breast IDC.}
+\caption{Stage~5 explanations audit grounded against held-out ST expression. \textbf{(A)} Selected internal audit metrics comparing the proposed policy against S2-omics-style selection (complete favorable, unfavorable, and null-control metrics appear in Table~\ref{tab:explainability_audit}). \textbf{(B)} Cross-platform shift audit ($10$ clustered cores from $5$ external Visium patients): direct gene projection collapses ($r = +0.040$), while ensemble disagreement correlates with projection error for both methods ($r = +0.696$ vs.\ $+0.676$). \textbf{(C)} Illustrative H\&E-only contrastive marker differentials ($\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$) in kidney ccRCC and breast IDC.}
 \label{fig:explainability_results}
 \end{figure*}
 
 \begin{table}[t]
 \centering
-\caption{Quantitative Stage~5 explainability audit (H\&E-only explanations evaluated against ground-truth ST) across internal ccRCC, internal IDC, and external cross-platform Visium ($n = 5$ patients). Both favorable and unfavorable outcomes are reported in full.}
+\caption{Quantitative Stage~5 explanations audit (seed~42, H\&E-only outputs evaluated against ground-truth ST alongside random-permutation and constant mean-centroid null controls). Expected random Top-20 recall is $20/250 = 0.080$.}
 \label{tab:explainability_audit}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3.5pt}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{llccccccc}
+\begin{tabular}{llcccccccc}
 \toprule
-\textbf{Track} & \textbf{Method} & \textbf{Swap $\Delta L$} & \textbf{Swap $r$} & \textbf{Gene $r$} & \textbf{Diff-Gene $r$} & \textbf{Top-20 Rec.} & \textbf{Stab.\ ($J$)} & \textbf{Disagr.--Err $r$} \\
+\textbf{Track} & \textbf{Method / Null} & \textbf{Swap $\Delta L$} & \textbf{Swap $r$} & \textbf{Gene $r$} & \textbf{Mean-Ctrl $r$} & \textbf{Diff-Gene $r$} & \textbf{Top-20 Rec.} & \textbf{Stab.\ ($J$)} & \textbf{Disagr.--Err $r$} \\
 \midrule
-Kidney ccRCC & \textbf{Proposed} & 0.000 & 0.000 & 0.240 & +0.181 & 0.055 & 0.407 & +0.282 \\
-Kidney ccRCC & S2-omics-style & +0.065 & $-0.044$ & 0.347 & +0.100 & 0.028 & 0.338 & +0.182 \\
+Kidney ccRCC & \textbf{Proposed} & 0.000 & 0.000 & 0.240 & $-0.048$ & +0.181 & 0.055 & 0.407 & +0.282 \\
+Kidney ccRCC & S2-omics-style & +0.065 & $-0.044$ & 0.347 & +0.067 & +0.100 & 0.028 & 0.338 & +0.182 \\
+Kidney ccRCC & Random perm.\ null & -- & -- & +0.004 & -- & +0.011 & 0.080 & -- & -- \\
 \midrule
-Breast IDC Int. & \textbf{Proposed} & +0.008 & $-0.073$ & 0.269 & +0.057 & 0.077 & 0.411 & $-0.342$ \\
-Breast IDC Int. & S2-omics-style & $-0.012$ & +0.196 & 0.273 & +0.063 & 0.069 & 0.397 & $-0.465$ \\
+Breast IDC Int. & \textbf{Proposed} & +0.008 & $-0.073$ & 0.269 & $-0.027$ & +0.057 & 0.077 & 0.411 & $-0.342$ \\
+Breast IDC Int. & S2-omics-style & $-0.012$ & +0.196 & 0.273 & $-0.024$ & +0.063 & 0.069 & 0.397 & $-0.465$ \\
+Breast IDC Int. & Random perm.\ null & -- & -- & +0.016 & -- & $-0.008$ & 0.080 & -- & -- \\
 \midrule
-External Visium & \textbf{Proposed} & $-0.033$ & +0.362 & +0.040 & +0.040 & 0.060 & 0.208 & +0.696 \\
-External Visium & S2-omics-style & +0.058 & $-0.306$ & $-0.033$ & +0.079 & 0.100 & 0.237 & +0.676 \\
+External Visium & \textbf{Proposed} & $-0.033$ & +0.362 & +0.040 & $-0.178$ & +0.040 & 0.060 & 0.208 & +0.696 \\
+External Visium & S2-omics-style & +0.058 & $-0.306$ & $-0.033$ & $-0.168$ & +0.079 & 0.100 & 0.237 & +0.676 \\
+External Visium & Random perm.\ null & -- & -- & +0.004 & -- & $-0.011$ & 0.080 & -- & -- \\
 \bottomrule
 \end{tabular}%
 }

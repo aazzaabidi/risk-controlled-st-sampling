@@ -164,20 +164,20 @@ def build_fig2_svg() -> str:
         grid_b.append(f'<line x1="{pB_x0}" y1="{yt:.1f}" x2="{pB_x0 + pB_w}" y2="{yt:.1f}" stroke="#E2E8F0" stroke-width="1"/>')
         grid_b.append(f'<text x="{pB_x0 - 8}" y="{yt + 3.5:.1f}" text-anchor="end" font-size="9.8" fill="#475569">{tick}</text>')
 
-    # --- Panel C: Ensemble Size M Ablation (IDC Risk drop & ccRCC Gene r gain) ---
+    # --- Panel C: Multi-Seed (5-split) Ensemble Size M Ablation ---
     pC_x0, pC_y0, pC_w, pC_h = 1106, 92, 392, 326
-    y_max_c = 0.28
+    y_max_c = 0.40
 
     def yC(v: float) -> float:
         return pC_y0 + pC_h - (v / y_max_c) * pC_h
 
     m_vals = [1, 5, 10, 20]
     m_xs = [pC_x0 + 38 + i * 105 for i in range(4)]
-    idc_risk_m = [0.188, 0.083, 0.042, 0.042]
-    ccrcc_gene_m = [0.048, 0.159, 0.240, 0.185]
+    idc_risk_m = [0.104, 0.106, 0.098, 0.090]
+    ccrcc_gene_m = [0.234, 0.307, 0.341, 0.322]
 
     grid_c = []
-    for tick in (0.0, 0.05, 0.10, 0.15, 0.20, 0.25):
+    for tick in (0.0, 0.10, 0.20, 0.30, 0.40):
         yt = yC(tick)
         grid_c.append(f'<line x1="{pC_x0}" y1="{yt:.1f}" x2="{pC_x0 + pC_w}" y2="{yt:.1f}" stroke="#E2E8F0" stroke-width="1"/>')
         grid_c.append(f'<text x="{pC_x0 - 8}" y="{yt + 3.5:.1f}" text-anchor="end" font-size="9.8" fill="#475569">{tick:.2f}</text>')
@@ -188,12 +188,10 @@ def build_fig2_svg() -> str:
     dots_c = []
     for x, vr, vg, mv in zip(m_xs, idc_risk_m, ccrcc_gene_m, m_vals):
         dots_c.append(f'<circle cx="{x:.1f}" cy="{yC(vr):.1f}" r="5.5" fill="#EA580C" stroke="#FFFFFF" stroke-width="1.8"/>')
-        dy_r = -11 if mv in (1, 20) else 16
-        dots_c.append(f'<text x="{x:.1f}" y="{yC(vr) + dy_r:.1f}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#C2410C">{vr:.3f}</text>')
+        dots_c.append(f'<text x="{x:.1f}" y="{yC(vr) + 17:.1f}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#C2410C">{vr:.3f}</text>')
 
         dots_c.append(f'<circle cx="{x:.1f}" cy="{yC(vg):.1f}" r="5.5" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.8"/>')
-        dy_g = -11 if mv != 1 else 16
-        dots_c.append(f'<text x="{x:.1f}" y="{yC(vg) + dy_g:.1f}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F766E">{vg:.3f}</text>')
+        dots_c.append(f'<text x="{x:.1f}" y="{yC(vg) - 11:.1f}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F766E">{vg:.3f}</text>')
 
         dots_c.append(f'<text x="{x:.1f}" y="{pC_y0 + pC_h + 20}" text-anchor="middle" font-size="11.0" font-weight="700" fill="#1E293B">M = {mv}</text>')
         sub = "(det.)" if mv == 1 else ("(default)" if mv == 10 else "")
@@ -256,7 +254,7 @@ def build_fig2_svg() -> str:
   <text x="785" y="477.5" font-size="10.2" fill="#334155">Fixed-Budget B (Same Selector)</text>
 
   <!-- ================= PANEL C ================= -->
-  <text x="1066" y="44" class="ptitle">C. Single-Split Ensemble Sensitivity (Seed 42)</text>
+  <text x="1066" y="44" class="ptitle">C. Multi-Seed Ensemble Sensitivity (5 Splits)</text>
   <rect x="{pC_x0}" y="{pC_y0}" width="{pC_w}" height="{pC_h}" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
   {"".join(grid_c)}
   <line x1="{pC_x0}" y1="{yC(0.20):.1f}" x2="{pC_x0 + pC_w}" y2="{yC(0.20):.1f}" stroke="#EA580C" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.65"/>
@@ -265,10 +263,10 @@ def build_fig2_svg() -> str:
   {"".join(dots_c)}
 
   <!-- Callout badges -->
-  <rect x="1122" y="106" width="198" height="22" rx="6" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1"/>
-  <text x="1221" y="120.5" text-anchor="middle" font-size="9.6" font-weight="700" fill="#0F766E">ccRCC Gene r peaks at M=10</text>
-  <rect x="1282" y="302" width="198" height="22" rx="6" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1"/>
-  <text x="1381" y="316.5" text-anchor="middle" font-size="9.6" font-weight="700" fill="#C2410C">Lower IDC risk for M &#8805; 10</text>
+  <rect x="1120" y="102" width="194" height="22" rx="6" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1"/>
+  <text x="1217" y="116.5" text-anchor="middle" font-size="9.4" font-weight="700" fill="#0F766E">ccRCC Gene r: 0.234 &#8594; 0.341</text>
+  <rect x="1290" y="280" width="194" height="22" rx="6" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1"/>
+  <text x="1387" y="294.5" text-anchor="middle" font-size="9.4" font-weight="700" fill="#C2410C">IDC Risk: 0.104 &#8594; 0.090</text>
 
   <line x1="{pC_x0}" y1="{pC_y0 + pC_h}" x2="{pC_x0 + pC_w}" y2="{pC_y0 + pC_h}" stroke="#1E293B" stroke-width="1.6"/>
   <line x1="{pC_x0}" y1="{pC_y0}" x2="{pC_x0}" y2="{pC_y0 + pC_h}" stroke="#1E293B" stroke-width="1.6"/>
