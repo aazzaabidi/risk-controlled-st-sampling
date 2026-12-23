@@ -48,7 +48,7 @@ ST-Oracle (ceiling) & $0.000 \pm 0.000$ & $0.000 \pm 0.000$ & $0.008 \pm 0.017$ 
 \paragraph{Internal multi-cohort splits (31 unique patients).}
 With $N_{\mathrm{cal}} = 11$ eligible calibration patients across pooled ST-Net and HER2ST (Table~\ref{tab:results_idc_internal}; the five splits resample the same $31$ patients), both marginal CRC and high-probability Hoeffding--Bentkus RCPS are feasible. Under marginal CRC, all selectors maintain mean risk below $\alpha = 0.20$: molecular-only ($0.094 \pm 0.114$) and combined adaptive ($0.098 \pm 0.100$) exhibit lower mean realized risk than S2-omics-style ($0.165 \pm 0.141$), spatial-only ($0.146 \pm 0.101$), and farthest-point with deterministic $M = 1$ stopping ($0.154 \pm 0.069$, vs.\ $0.112 \pm 0.067$ with ensemble stopping, indicating that ensemble averaging improves stopping reliability even for a fixed geometric selector).
 
-Paired bootstrap intervals (Table~\ref{tab:bootstrap_ci}) confirm that adaptive stopping saves $+0.400$ cores over fixed-budget certification of the same selector (95\% CI $[+0.100, +0.650]$, $-12.5\%$) with a small realized risk increase ($+0.013$, 95\% CI $[+0.000, +0.031]$; `0.098` vs.\ `0.085`). By contrast, farthest-point spatial requires significantly fewer cores than combined adaptive ($-0.600$ CRC cores, 95\% CI $[+0.375, +0.875]$ for Proposed $-$ FP; $4.04$ vs.\ $6.97$ HB cores) with a non-significant risk difference ($-0.015$, 95\% CI $[-0.087, +0.052]$). Under Hoeffding--Bentkus RCPS, because $N_{\mathrm{cal}} = 11$ sits right at the zero-loss floor, certification requires zero observed calibration loss across all $11$ patients and consumes nearly the full maximum budget $B_{\max} = 8$ for combined adaptive ($6.97 \pm 0.91$ cores, $5/5$ splits certified), while top-purity abstains on $4/5$ splits.
+Paired bootstrap intervals (Table~\ref{tab:bootstrap_ci}) confirm that adaptive stopping saves $+0.400$ cores over fixed-budget certification of the same selector (95\% CI $[+0.100, +0.650]$, $-12.5\%$) with a small realized risk increase ($+0.013$, 95\% CI $[+0.000, +0.031]$; `0.098` vs.\ `0.085`). By contrast, combined adaptive requires $+0.600$ more CRC cores than farthest-point spatial (95\% CI $[+0.375, +0.875]$ for Proposed $-$ FP; $6.97$ vs.\ $4.04$ HB cores) with a non-significant risk difference ($-0.015$, 95\% CI $[-0.087, +0.052]$). Under Hoeffding--Bentkus RCPS, because $N_{\mathrm{cal}} = 11$ sits right at the zero-loss floor, certification requires zero observed calibration loss across all $11$ patients and consumes nearly the full maximum budget $B_{\max} = 8$ for combined adaptive ($6.97 \pm 0.91$ cores, $5/5$ splits certified), while top-purity abstains on $4/5$ splits.
 
 \begin{table}[t]
 \centering
@@ -79,7 +79,7 @@ ST-Oracle (ceiling) & $0.000 \pm 0.000$ & $0.000 \pm 0.000$ & $0.000 \pm 0.000$ 
 
 \begin{table}[t]
 \centering
-\caption{Patient-level paired bootstrap 95\% confidence intervals (2{,}000 resamples) pooled across the 5 internal splits ($N = 30$ evaluations on ccRCC; $N = 40$ on IDC).}
+\caption{Paired bootstrap 95\% confidence intervals (2{,}000 resamples) pooled across the 5 internal splits ($N = 30$ test-patient evaluations on ccRCC; $N = 40$ on IDC). Because the five splits resample the same $24$ or $31$ patients, pooled evaluations are not strictly independent and CIs should be interpreted as pooled-split precision rather than independent-sample bounds.}
 \label{tab:bootstrap_ci}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
