@@ -15,7 +15,7 @@ We evaluate our five-stage framework retrospectively within profiled ST capture 
 
 Table~\ref{tab:results_ccrcc} reports mean $\pm$ standard deviation over five patient-disjoint splits of the 24-patient kidney ccRCC cohort ($N_{\mathrm{train}} = 10$, $N_{\mathrm{cal}} = 8$, $N_{\mathrm{test}} = 6$; because the five splits resample the same $24$ patients, standard deviations quantify between-split variability rather than standard errors of independent samples). All selectors wrapped in marginal CRC maintain mean realized risk below $\alpha = 0.20$, with the combined adaptive policy attaining $0.053 \pm 0.050$ ($2.53 \pm 1.40$ cores) and molecular-only attaining $0.059 \pm 0.044$ ($2.20 \pm 1.00$ cores). Note that ST-Oracle exhibits a small non-zero CRC risk ($0.008 \pm 0.017$ at $1.00$ core) because on one split calibration certified $\widehat{\theta} = 0.02$ (1 core) while a single test patient required 2 cores, confirming that even the oracle obeys the locked threshold.
 
-Paired patient-level bootstrap confidence intervals (Table~\ref{tab:bootstrap_ci}) confirm two central findings: (i) relative to fixed-budget CRC of the \emph{exact same} selector, adaptive stopping saves $+0.667$ cores per patient (95\% CI $[+0.333, +1.067]$, $-21\%$) with \textbf{zero realized risk penalty} ($\Delta = +0.000$, 95\% CI $[+0.000, +0.000]$; $0.053$ vs.\ $0.053$); and (ii) pairwise risk and core differences between combined adaptive and strong baselines (farthest-point spatial, farthest-point $M=1$ deterministic stop, and S2-omics-style) all have 95\% CIs straddling zero. As predicted by the finite-sample floor ($N_{\mathrm{cal}} \ge \lceil \log(0.10)/\log(0.80) \rceil = 11$), Hoeffding--Bentkus RCPS explicitly \emph{abstains} on all five splits at $N_{\mathrm{cal}} = 8$.
+Patient-cluster bootstrap confidence intervals (resampling unique canonical patient IDs rather than pooled evaluations, Table~\ref{tab:bootstrap_ci}) confirm three central findings: (i) relative to integer fixed-budget CRC of the \emph{exact same} selector, adaptive stopping saves $+0.667$ cores per patient (95\% cluster CI $[+0.321, +1.065]$, $-21\%$) with \textbf{zero realized risk penalty} ($\Delta = +0.000$, 95\% CI $[+0.000, +0.000]$; $0.053$ vs.\ $0.053$); (ii) relative to a continuous randomized fixed budget $B_{\mathrm{rand}}$ (mixing $B^* - 1$ and $B^*$ without inspecting the slide), adaptive stopping still achieves significantly lower risk ($-0.011$, cluster CI $[-0.017, -0.006]$) with a positive core trend ($+0.265$ cores saved, $[-0.031, +0.593]$), and outperforms a naive spatial-coverage stopping gauge by $+0.600$ cores ($[+0.229, +1.000]$) at equal risk; and (iii) pairwise risk and core differences between combined adaptive and farthest-point spatial straddle zero. As predicted by the finite-sample floor ($N_{\mathrm{cal}} \ge \lceil \log(0.10)/\log(0.80) \rceil = 11$), Hoeffding--Bentkus RCPS explicitly \emph{abstains} on all five splits at $N_{\mathrm{cal}} = 8$.
 
 \begin{table}[t]
 \centering
@@ -48,7 +48,7 @@ ST-Oracle (ceiling) & $0.000 \pm 0.000$ & $0.000 \pm 0.000$ & $0.008 \pm 0.017$ 
 \paragraph{Internal multi-cohort splits (31 unique patients).}
 With $N_{\mathrm{cal}} = 11$ eligible calibration patients across pooled ST-Net and HER2ST (Table~\ref{tab:results_idc_internal}; the five splits resample the same $31$ patients), both marginal CRC and high-probability Hoeffding--Bentkus RCPS are feasible. Under marginal CRC, all selectors maintain mean risk below $\alpha = 0.20$: molecular-only ($0.094 \pm 0.114$) and combined adaptive ($0.098 \pm 0.100$) exhibit lower mean realized risk than S2-omics-style ($0.165 \pm 0.141$), spatial-only ($0.146 \pm 0.101$), and farthest-point with deterministic $M = 1$ stopping ($0.154 \pm 0.069$, vs.\ $0.112 \pm 0.067$ with ensemble stopping, indicating that ensemble averaging improves stopping reliability even for a fixed geometric selector).
 
-Paired bootstrap intervals (Table~\ref{tab:bootstrap_ci}) confirm that adaptive stopping saves $+0.400$ cores over fixed-budget certification of the same selector (95\% CI $[+0.100, +0.650]$, $-12.5\%$) with a small realized risk increase ($+0.013$, 95\% CI $[+0.000, +0.031]$; $0.098$ vs.\ $0.085$). By contrast, combined adaptive requires $+0.600$ more CRC cores than farthest-point spatial (95\% CI $[+0.375, +0.875]$ for Proposed $-$ FP; $6.97$ vs.\ $4.04$ HB cores) with a non-significant risk difference ($-0.015$, 95\% CI $[-0.087, +0.052]$). Under Hoeffding--Bentkus RCPS, because $N_{\mathrm{cal}} = 11$ sits right at the zero-loss floor, certification requires zero observed calibration loss across all $11$ patients and consumes nearly the full maximum budget $B_{\max} = 8$ for combined adaptive ($6.97 \pm 0.91$ cores, $5/5$ splits certified), while top-purity abstains on $4/5$ splits.
+Patient-cluster bootstrap intervals (Table~\ref{tab:bootstrap_ci}, $25$ unique test patients) confirm that adaptive stopping saves $+0.400$ cores over integer fixed-budget certification of the same selector (95\% cluster CI $[+0.089, +0.694]$, $-12.5\%$) with a small realized risk increase ($+0.013$, $[+0.000, +0.030]$; $0.098$ vs.\ $0.085$). However, against a continuous randomized fixed budget $B_{\mathrm{rand}}$ (which eliminates integer discretization without inspecting the slide), neither core savings ($-0.069$, $[-0.365, +0.205]$) nor risk ($-0.002$, $[-0.014, +0.008]$) differs significantly on legacy ST IDC. Similarly, combined adaptive requires $+0.600$ more CRC cores than farthest-point spatial (95\% cluster CI $[+0.350, +0.864]$ for Proposed $-$ FP; $6.97$ vs.\ $4.04$ HB cores) with a non-significant risk difference ($-0.015$, $[-0.086, +0.051]$). Under Hoeffding--Bentkus RCPS, because $N_{\mathrm{cal}} = 11$ sits right at the zero-loss floor, certification requires zero observed calibration loss across all $11$ patients and consumes nearly the full maximum budget $B_{\max} = 8$ for combined adaptive ($6.97 \pm 0.91$ cores, $5/5$ splits certified), while top-purity abstains on $4/5$ splits.
 
 \begin{table}[t]
 \centering
@@ -79,24 +79,24 @@ ST-Oracle (ceiling) & $0.000 \pm 0.000$ & $0.000 \pm 0.000$ & $0.000 \pm 0.000$ 
 
 \begin{table}[t]
 \centering
-\caption{Paired bootstrap 95\% confidence intervals (2{,}000 resamples) pooled across the 5 internal splits ($N = 30$ test-patient evaluations on ccRCC; $N = 40$ on IDC). Because the five splits resample the same $24$ or $31$ patients, pooled evaluations are not strictly independent and CIs should be interpreted as pooled-split precision rather than independent-sample bounds.}
+\caption{Patient-cluster bootstrap 95\% confidence intervals (2{,}000 resamples by unique canonical patient ID across the 5 internal splits: $19$ unique held-out patients on ccRCC; $25$ on IDC), including continuous randomized fixed budgets ($B_{\mathrm{rand}}$) and naive spatial stopping.}
 \label{tab:bootstrap_ci}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3.5pt}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lcc|cc}
 \toprule
-& \multicolumn{2}{c|}{\textbf{Track 1: Kidney ccRCC ($N=30$)}} & \multicolumn{2}{c}{\textbf{Track 2: Breast IDC Int.\ ($N=40$)}} \\
-\textbf{Paired Comparison} & \textbf{Mean $\Delta$} & \textbf{95\% CI} & \textbf{Mean $\Delta$} & \textbf{95\% CI} \\
+& \multicolumn{2}{c|}{\textbf{Track 1: Kidney ccRCC (19 pts)}} & \multicolumn{2}{c}{\textbf{Track 2: Breast IDC Int.\ (25 pts)}} \\
+\textbf{Paired Comparison} & \textbf{Mean $\Delta$} & \textbf{95\% Cluster CI} & \textbf{Mean $\Delta$} & \textbf{95\% Cluster CI} \\
 \midrule
-Fixed $B$ $-$ Adaptive cores (same selector, $>0$ saves) & $+0.667$ & $[+0.333,\; +1.067]$ & $+0.400$ & $[+0.100,\; +0.650]$ \\
-Risk $\Delta$: Adaptive $-$ Fixed $B$ (same selector) & $+0.000$ & $[+0.000,\; +0.000]$ & $+0.013$ & $[+0.000,\; +0.031]$ \\
-Risk $\Delta$: Proposed $-$ Farthest-point ($M{=}1$ det.) & $+0.003$ & $[-0.071,\; +0.081]$ & $-0.056$ & $[-0.142,\; +0.029]$ \\
-Cores $\Delta$: Proposed $-$ Farthest-point ($M{=}1$ det.) & $-0.367$ & $[-0.900,\; +0.167]$ & $+0.775$ & $[+0.550,\; +1.025]$ \\
-Risk $\Delta$: Proposed $-$ Farthest-point (ens.\ stop) & $-0.005$ & $[-0.079,\; +0.071]$ & $-0.015$ & $[-0.087,\; +0.052]$ \\
-Cores $\Delta$: Proposed $-$ Farthest-point (ens.\ stop) & $+0.133$ & $[-0.367,\; +0.667]$ & $+0.600$ & $[+0.375,\; +0.875]$ \\
-Risk $\Delta$: Proposed $-$ S2-omics-style & $-0.022$ & $[-0.101,\; +0.055]$ & $-0.067$ & $[-0.160,\; +0.025]$ \\
-Cores $\Delta$: Proposed $-$ S2-omics-style & $+0.367$ & $[-0.633,\; +1.267]$ & $+0.350$ & $[+0.000,\; +0.700]$ \\
+Integer Fixed $B^*$ $-$ Adaptive cores ($>0$ saves) & $+0.667$ & $[+0.321,\; +1.065]$ & $+0.400$ & $[+0.089,\; +0.694]$ \\
+Randomized Fixed $B_{\mathrm{rand}}$ $-$ Adaptive cores ($>0$ saves) & $+0.265$ & $[-0.031,\; +0.593]$ & $-0.069$ & $[-0.365,\; +0.205]$ \\
+Risk $\Delta$: Adaptive $-$ Integer Fixed $B^*$ & $+0.000$ & $[+0.000,\; +0.000]$ & $+0.013$ & $[+0.000,\; +0.030]$ \\
+Risk $\Delta$: Adaptive $-$ Randomized Fixed $B_{\mathrm{rand}}$ & $-0.011$ & $[-0.017,\; -0.006]$ & $-0.002$ & $[-0.014,\; +0.008]$ \\
+Spatial Gauge $-$ Molecular Gauge cores ($>0$ mol.\ saves) & $+0.600$ & $[+0.229,\; +1.000]$ & $+0.100$ & $[-0.214,\; +0.410]$ \\
+Risk $\Delta$: Molecular Gauge $-$ Spatial Gauge & $+0.000$ & $[+0.000,\; +0.000]$ & $+0.006$ & $[+0.000,\; +0.019]$ \\
+Risk $\Delta$: Proposed $-$ Farthest-point (ens.\ stop) & $-0.005$ & $[-0.070,\; +0.055]$ & $-0.015$ & $[-0.086,\; +0.051]$ \\
+Cores $\Delta$: Proposed $-$ Farthest-point (ens.\ stop) & $+0.133$ & $[-0.290,\; +0.577]$ & $+0.600$ & $[+0.350,\; +0.864]$ \\
 \bottomrule
 \end{tabular}%
 }
@@ -179,8 +179,56 @@ Visium\_IDC::TENX68 & 4 & 2 & 0.250 & 2 & 0.000 & 3 & 0.000 \\
 }
 \end{table}
 
-\subsection{Patient-Level Noisy-OR Calibration, Strict Regime, and Multi-Seed Ablations}
+\subsection{500-Split Calibration Stress Tests, Stopping-Gauge Ablation, and Sensitivity}
 \label{sec:res_ablations}
+
+\paragraph{500 random calibration/test re-splits (empirical validation of CRC and HB RCPS).}
+Because five splits alone cannot verify expectation-level CRC or high-probability HB coverage, Table~\ref{tab:resplits_500} evaluates $500$ random disjoint calibration/test re-splits ($100$ permutations per frozen training fold across all $5$ folds) at $\alpha = 0.20, \delta = 0.10$. Across all $500$ draws, marginal CRC keeps empirical mean test risk strictly below $\alpha$ on both tracks: $0.105$ on ccRCC ($84.0\%$ of individual 6-patient test draws $\le 0.20$; 5th--95th percentile $[0.000, 0.282]$) and $0.123$ on breast IDC ($83.4\%$ of draws $\le 0.20$; $[0.000, 0.271]$). On IDC ($N_{\mathrm{cal}} = 11$), Hoeffding--Bentkus RCPS certifies on $74.8\%$ of splits and controls test risk $\le \alpha$ on $99.7\%$ of certified splits (mean risk $0.035$ at $6.43$ cores), empirically confirming the conservative $1 - \delta = 90\%$ guarantee, while abstaining on $100\%$ of ccRCC splits ($N_{\mathrm{cal}} = 8 < 11$). Comparing policies across $500$ re-splits sharpens the discretization finding: on ccRCC, adaptive molecular stopping uses fewer cores than integer fixed $B^*$ ($2.26$ vs.\ $2.57$), spatial-gauge stopping ($2.46$), and randomized fixed $B_{\mathrm{rand}}$ ($2.29$, with lower risk $0.105$ vs.\ $0.124$); on sparser legacy ST IDC, adaptive stopping reduces cores relative to integer fixed $B^*$ ($2.69$ vs.\ $2.92$), whereas continuous randomized $B_{\mathrm{rand}}$ achieves fewer cores ($2.45$) at slightly higher risk ($0.131$).
+
+\begin{table}[t]
+\centering
+\caption{Empirical risk-control validation over $500$ random calibration/test re-splits on frozen held-out patient traces ($\alpha = 0.20$, $\delta = 0.10$).}
+\label{tab:resplits_500}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc|ccc}
+\toprule
+& \multicolumn{3}{c|}{\textbf{Track 1: Kidney ccRCC (500 re-splits)}} & \multicolumn{3}{c}{\textbf{Track 2: Breast IDC Int.\ (500 re-splits)}} \\
+\textbf{Policy / Calibration Rule} & \textbf{Mean Risk} & \textbf{Mean Cores} & \textbf{Splits $\le \alpha$ / Cert.} & \textbf{Mean Risk} & \textbf{Mean Cores} & \textbf{Splits $\le \alpha$ / Cert.} \\
+\midrule
+\textbf{Adaptive Molecular CRC (Proposed)} & 0.105 & 2.26 & 0.840 ($\le \alpha$) & 0.123 & 2.69 & 0.834 ($\le \alpha$) \\
+Integer Fixed-Budget CRC ($B^*$) & 0.095 & 2.57 & -- & 0.105 & 2.92 & -- \\
+Randomized Fixed-Budget CRC ($B_{\mathrm{rand}}$) & 0.124 & 2.29 & Adap.\ $<$ Rand: 0.339 & 0.131 & 2.45 & Adap.\ $<$ Rand: 0.260 \\
+Adaptive Spatial-Gauge CRC & 0.103 & 2.46 & -- & 0.119 & 2.57 & -- \\
+Hoeffding--Bentkus RCPS & \text{Abstain} & \text{Abstain} & Cert: 0.000 & 0.035 & 6.43 & Cert: 0.748 / $\le \alpha$: 0.997 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Stopping-gauge ablation and discrimination (AUROC and Spearman $\rho$).}
+To isolate whether the H\&E molecular ensemble genuinely informs individualized stopping, Table~\ref{tab:gauge_ablation} keeps the \emph{exact same} greedy core sequence and swaps only the stopping gauge between our molecular ensemble $\widehat{C}_i$, a deterministic single head ($M = 1$), and a naive normalized spatial-coverage gauge $F_i^{\mathrm{spatial}}$ (zero molecular model). On dense Visium ccRCC, the molecular ensemble gauge achieves the highest discrimination for predicting zero missed-archetype loss (AUROC $0.724$, Spearman $+0.304$, vs.\ $0.684 / +0.254$ for naive spatial coverage) and saves $+0.600$ cores ($2.53$ vs.\ $3.13$, cluster CI $[+0.229, +1.000]$) at identical risk ($0.053$). Conversely, on sparser $200\,\mu\text{m}$ legacy ST IDC, molecular gauge discrimination is weaker (AUROC $0.587$ vs.\ $0.610$ for spatial coverage), and core counts are statistically indistinguishable ($2.80$ vs.\ $2.90$, cluster CI $[-0.214, +0.410]$). This mechanistic link explains why genuine patient-level molecular adaptation outperforms randomized fixed budgets on ccRCC but not on sparser legacy ST IDC.
+
+\begin{table}[t]
+\centering
+\caption{Stopping-gauge ablation on identical greedy core sequences (5 internal splits), reporting CRC risk/cores and gauge discrimination (AUROC predicting zero loss $L = 0$ and Spearman $\rho$ with realized capture $1 - L$ across $k \in \{1..4\}$).}
+\label{tab:gauge_ablation}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc|ccc}
+\toprule
+& \multicolumn{3}{c|}{\textbf{Track 1: Kidney ccRCC}} & \multicolumn{3}{c}{\textbf{Track 2: Breast IDC Int.}} \\
+\textbf{Stopping Gauge (Same Core Order)} & \textbf{CRC Cores} & \textbf{AUROC} & \textbf{Spearman $\rho$} & \textbf{CRC Cores} & \textbf{AUROC} & \textbf{Spearman $\rho$} \\
+\midrule
+\textbf{Molecular ensemble ($\widehat{C}_i$, Proposed)} & $2.53 \pm 1.40$ & \textbf{0.724} & \textbf{+0.304} & $2.80 \pm 0.84$ & 0.587 & +0.183 \\
+Molecular deterministic ($M = 1$) & $2.23 \pm 1.06$ & 0.681 & +0.239 & $2.85 \pm 0.95$ & 0.576 & +0.173 \\
+Naive spatial coverage ($F_i^{\mathrm{spatial}}$, no ST model) & $3.13 \pm 2.21$ & 0.684 & +0.254 & $2.90 \pm 1.12$ & \textbf{0.610} & \textbf{+0.213} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
 
 \paragraph{Patient-level noisy-OR calibration audit (Brier and ECE).}
 Table~\ref{tab:noisy_or_cal} audits the ensemble noisy-OR surrogate $\overline{C}_{i,a}(S_{i,k})$ directly against binary ground-truth ST capture across $k \in \{1, \dots, 4\}$ cores on held-out test patients. At $k = 1$, core-level logistic calibration aligns closely with empirical capture ($0.352$ vs.\ $0.400$ on ccRCC; $0.318$ vs.\ $0.367$ on IDC; Brier $0.196$ and $0.165$). As more cores are added ($k = 2 \to 4$), spatial correlation across tissue cores causes noisy-OR to become progressively optimistic ($0.715$ vs.\ $0.522$ at $k = 4$ on ccRCC; $0.656$ vs.\ $0.471$ on IDC; overall ECE $0.132$ and $0.095$). Crucially, this confirms why noisy-OR should be treated strictly as a monotone submodular surrogate and why Stage~4 offline calibration against \emph{true ST loss} is indispensable to absorb multi-core miscalibration without invalidating risk control.
@@ -267,10 +315,10 @@ Archetypes $A = 8$ & $0.070 \pm 0.037$ & $2.03 \pm 0.87$ & $2.20 \pm 0.98$ & $0.
 }
 \end{table}
 
-\subsection{Stage 5 Explanations Audit and Chance Controls}
+\subsection{Stage 5 Exploratory Explanations Audit and Chance Controls}
 \label{sec:res_explainability}
 
-Table~\ref{tab:explainability_audit} and Figure~\ref{fig:explainability_results} audit H\&E-only explanations against held-out ST expression and explicit null controls (random gene permutations and constant training-mean centroid predictions), highlighting both above-chance signals and clear failure modes:
+Because our primary contribution lies in Stages~1--4, we report Stage~5 strictly as an \emph{exploratory} audit of H\&E-only explanations against held-out ST expression and explicit null controls (Table~\ref{tab:explainability_audit} and Figure~\ref{fig:explainability_results}), highlighting both above-chance signals and clear failure modes:
 \begin{itemize}
   \item \textbf{Internal tracks vs.\ null controls:} Global H\&E-projected gene signatures (constrained to the rank $\le A = 6$ centroid subspace) achieve modest but clearly above-chance Pearson correlation internally: $+0.240$ on ccRCC (5-split mean $0.341$, vs.\ random permutation $+0.004$ and constant mean-centroid $-0.048$) and $+0.269$ on IDC (vs.\ random $+0.016$ and mean-centroid $-0.027$). On ccRCC, differential-gene correlation between selected core $x$ and rejected neighbor $z$ also exceeds random permutation ($+0.181$ vs.\ $+0.011$, and $+0.100$ for S2-omics-style). However, across \emph{all} tracks, top-20 differential marker recall ($0.055$--$0.077$) falls \emph{at or below} the uniform random-chance expectation ($20 / 250 = 0.080$), showing that fine-grained top-20 marker lists between closely spaced neighboring cores are not reliably recovered. Moreover, swap loss degradation is $0.000$ on ccRCC (because remaining cores at $\theta = 0.76$ redundantly cover all archetypes), and internal IDC disagreement--error correlation is negative for both methods ($-0.342$ and $-0.465$).
   \item \textbf{External cross-platform shift (5 Visium patients):} Under zero-retraining transfer from $200\,\mu\text{m}$ legacy ST to $100\,\mu\text{m}$ external Visium, point-wise H\&E-to-gene correlation collapses near zero ($+0.040$, vs.\ random $+0.004$ and mean-centroid $-0.178$) and mean swap degradation is negative ($-0.033$). Computed across the $10$ audited test cores clustered within these $5$ patients (non-independent observations), ensemble disagreement correlates with projection error ($r = +0.696$), but because S2-omics-style shows a nearly identical correlation ($r = +0.676$), this signal reflects the UNI--softmax predictor itself and remains preliminary.
