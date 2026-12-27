@@ -76,7 +76,7 @@ To isolate the contribution of each component and test failure modes, we conduct
 \begin{enumerate}
   \item \textbf{Objective trade-off:} Sweep $\lambda \in \{0, 0.25, 0.5, 0.75, 1.0\}$ balancing spatial coverage and molecular capture.
   \item \textbf{Ensemble uncertainty:} Compare $M \in \{1, 5, 10, 20\}$, where $M = 1$ tests a deterministic predictor without epistemic averaging.
-  \item \textbf{Adaptive versus fixed budget:} Quantify core savings of $k_i(\widehat{\theta}_\delta)$ over constant-budget certification at matched realized risk.
+  \item \textbf{Adaptive versus fixed budget:} Quantify core savings and realized risk differences of $k_i(\widehat{\theta}_\delta)$ over constant-budget certification calibrated at the same target risk level $\alpha$.
   \item \textbf{Event and archetype sensitivity:} Vary capture threshold ($\sum N_{i,s,a} \ge 1$ vs.\ $\ge 3$ spots) and archetype count $A \in \{4, 6, 8\}$.
   \item \textbf{LOCO and external platform shift:} On the multi-cohort breast IDC track (ST-Net, HER2ST, and external 10x Visium), train and calibrate on source cohorts and evaluate on held-out external cohorts to audit realized risk and core efficiency when patient-level exchangeability breaks under scanner, staining, or platform shift.
   \item \textbf{Cross-cohort explainability transfer:} Audit whether H\&E-projected gene concordance, swap faithfulness, and ensemble disagreement--error alignment transfer to the external 10x Visium breast IDC cohort without retraining.
