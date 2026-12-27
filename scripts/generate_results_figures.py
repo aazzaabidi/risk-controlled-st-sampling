@@ -116,53 +116,60 @@ def build_fig2_svg() -> str:
         grid_a.append(f'<line x1="{pA_x0}" y1="{yt:.1f}" x2="{pA_x0 + pA_w}" y2="{yt:.1f}" stroke="#E2E8F0" stroke-width="1"/>')
         grid_a.append(f'<text x="{pA_x0 - 8}" y="{yt + 3.5:.1f}" text-anchor="end" font-size="9.8" fill="#475569">{tick:.2f}</text>')
 
-    # --- Panel B: Adaptive vs Fixed-Budget Core Savings ---
+    # --- Panel B: 500-Split Stopping-Policy Comparison (ccRCC & IDC) ---
     pB_x0, pB_y0, pB_w, pB_h = 588, 92, 430, 326
-    y_max_b = 6.0
+    y_max_b = 3.5
 
     def yB(v: float) -> float:
         return pB_y0 + pB_h - (v / y_max_b) * pB_h
 
-    benchmarks_b = [
-        ("ccRCC Int.\n(5-split)", 2.53, 3.20, "-21%"),
-        ("IDC Int.\n(5-split)", 2.80, 3.20, "-12.5%"),
-        ("IDC LOCO\n(ST-Net→HER2)", 2.25, 3.00, "-25%"),
-        ("IDC Ext.\n(Visium n=5)", 2.00, 2.00, "0%"),
+    # (Group label, [(val, color, risk_txt), ...])
+    # Order: Adaptive Mol, Randomized Fixed B_rand, Spatial Gauge, Integer Fixed B*
+    groups_b = [
+        (
+            "Kidney ccRCC\n(500 re-splits, AUROC=0.724)",
+            [
+                (2.26, "#0D9488"),  # Proposed Adaptive Mol (risk 0.105)
+                (2.29, "#6366F1"),  # Randomized Fixed B_rand (risk 0.124)
+                (2.46, "#F59E0B"),  # Spatial Gauge (risk 0.103)
+                (2.57, "#94A3B8"),  # Integer Fixed B* (risk 0.095)
+            ],
+        ),
+        (
+            "Breast IDC Int.\n(500 re-splits, AUROC=0.587)",
+            [
+                (2.69, "#0D9488"),  # Proposed Adaptive Mol (risk 0.123)
+                (2.45, "#6366F1"),  # Randomized Fixed B_rand (risk 0.131)
+                (2.57, "#F59E0B"),  # Spatial Gauge (risk 0.119)
+                (2.92, "#94A3B8"),  # Integer Fixed B* (risk 0.105)
+            ],
+        ),
     ]
     bars_b = []
-    gw_b = pB_w / len(benchmarks_b)
-    bw_b = 30
-    for gi, (lbl, adap, ref_v, sav) in enumerate(benchmarks_b):
-        gx = pB_x0 + gi * gw_b + (gw_b - (2 * bw_b + 8)) / 2.0
-        # Adaptive bar
-        h1 = (adap / y_max_b) * pB_h
-        y1 = pB_y0 + pB_h - h1
-        bars_b.append(f'<rect x="{gx:.1f}" y="{y1:.1f}" width="{bw_b}" height="{h1:.1f}" rx="3" fill="#0D9488"/>')
-        bars_b.append(f'<text x="{gx + bw_b/2:.1f}" y="{y1 - 5:.1f}" text-anchor="middle" font-size="9.8" font-weight="700" fill="#0F766E">{adap:.2f}</text>')
-        # Fixed-budget bar (exact same selector)
-        bx2 = gx + bw_b + 8
-        h2 = (ref_v / y_max_b) * pB_h
-        y2 = pB_y0 + pB_h - h2
-        bars_b.append(f'<rect x="{bx2:.1f}" y="{y2:.1f}" width="{bw_b}" height="{h2:.1f}" rx="3" fill="#CBD5E1" stroke="#64748B" stroke-width="1"/>')
-        bars_b.append(f'<text x="{bx2 + bw_b/2:.1f}" y="{y2 - 5:.1f}" text-anchor="middle" font-size="9.8" font-weight="600" fill="#475569">{ref_v:.2f}</text>')
-        # Savings pill above pair
+    gw_b = pB_w / len(groups_b)
+    bw_b = 34
+    gap_b = 6
+    for gi, (lbl, vals) in enumerate(groups_b):
+        tot_w = len(vals) * bw_b + (len(vals) - 1) * gap_b
+        gx0 = pB_x0 + gi * gw_b + (gw_b - tot_w) / 2.0
+        for vi, (v, col) in enumerate(vals):
+            bx = gx0 + vi * (bw_b + gap_b)
+            h = (v / y_max_b) * pB_h
+            by = pB_y0 + pB_h - h
+            bars_b.append(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw_b}" height="{h:.1f}" rx="3" fill="{col}"/>')
+            fw = "700" if vi == 0 else "600"
+            tcol = "#0F766E" if vi == 0 else "#334155"
+            bars_b.append(f'<text x="{bx + bw_b/2:.1f}" y="{by - 6:.1f}" text-anchor="middle" font-size="9.6" font-weight="{fw}" fill="{tcol}">{v:.2f}</text>')
         cx = pB_x0 + (gi + 0.5) * gw_b
-        ypill = min(y1, y2) - 24
-        pill_bg = "#F1F5F9" if sav == "0%" else "#DCFCE7"
-        pill_st = "#64748B" if sav == "0%" else "#16A34A"
-        pill_tx = "#475569" if sav == "0%" else "#15803D"
-        bars_b.append(f'<rect x="{cx - 22:.1f}" y="{ypill - 11:.1f}" width="44" height="16" rx="8" fill="{pill_bg}" stroke="{pill_st}" stroke-width="0.9"/>')
-        bars_b.append(f'<text x="{cx:.1f}" y="{ypill + 0.5:.1f}" text-anchor="middle" font-size="9.0" font-weight="700" fill="{pill_tx}">{sav}</text>')
-
         l1, l2 = lbl.split("\n")
-        bars_b.append(f'<text x="{cx:.1f}" y="{pB_y0 + pB_h + 18}" text-anchor="middle" font-size="10.4" font-weight="700" fill="#1E293B">{l1}</text>')
-        bars_b.append(f'<text x="{cx:.1f}" y="{pB_y0 + pB_h + 32}" text-anchor="middle" font-size="9.3" fill="#64748B">{l2}</text>')
+        bars_b.append(f'<text x="{cx:.1f}" y="{pB_y0 + pB_h + 18}" text-anchor="middle" font-size="10.6" font-weight="700" fill="#1E293B">{l1}</text>')
+        bars_b.append(f'<text x="{cx:.1f}" y="{pB_y0 + pB_h + 32}" text-anchor="middle" font-size="9.2" fill="#64748B">{l2}</text>')
 
     grid_b = []
-    for tick in (0, 1, 2, 3, 4, 5):
-        yt = yB(float(tick))
+    for tick in (0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5):
+        yt = yB(tick)
         grid_b.append(f'<line x1="{pB_x0}" y1="{yt:.1f}" x2="{pB_x0 + pB_w}" y2="{yt:.1f}" stroke="#E2E8F0" stroke-width="1"/>')
-        grid_b.append(f'<text x="{pB_x0 - 8}" y="{yt + 3.5:.1f}" text-anchor="end" font-size="9.8" fill="#475569">{tick}</text>')
+        grid_b.append(f'<text x="{pB_x0 - 8}" y="{yt + 3.5:.1f}" text-anchor="end" font-size="9.6" fill="#475569">{tick:.1f}</text>')
 
     # --- Panel C: Multi-Seed (5-split) Ensemble Size M Ablation ---
     pC_x0, pC_y0, pC_w, pC_h = 1106, 92, 392, 326
@@ -239,7 +246,7 @@ def build_fig2_svg() -> str:
   <text x="444" y="477.5" font-size="10.2" fill="#B91C1C">&gt; &#945;</text>
 
   <!-- ================= PANEL B ================= -->
-  <text x="550" y="44" class="ptitle">B. Adaptive vs. Fixed-Budget Core Efficiency</text>
+  <text x="550" y="44" class="ptitle">B. Stopping-Policy Cores (500 Re-Splits)</text>
   <rect x="{pB_x0}" y="{pB_y0}" width="{pB_w}" height="{pB_h}" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
   {"".join(grid_b)}
   {"".join(bars_b)}
@@ -248,10 +255,14 @@ def build_fig2_svg() -> str:
   <text x="548" y="{pB_y0 + pB_h/2:.1f}" text-anchor="middle" class="axlbl" transform="rotate(-90 548 {pB_y0 + pB_h/2:.1f})">Mean Cores Selected per Patient</text>
 
   <!-- Legend B -->
-  <rect x="612" y="468" width="12" height="11" rx="2" fill="#0D9488"/>
-  <text x="629" y="477.5" font-size="10.2" font-weight="700" fill="#0F766E">Proposed Adaptive CRC</text>
-  <rect x="768" y="468" width="12" height="11" rx="2" fill="#CBD5E1" stroke="#64748B" stroke-width="1"/>
-  <text x="785" y="477.5" font-size="10.2" fill="#334155">Fixed-Budget B (Same Selector)</text>
+  <rect x="562" y="468" width="11" height="11" rx="2" fill="#0D9488"/>
+  <text x="578" y="477.5" font-size="9.8" font-weight="700" fill="#0F766E">Adap. Mol.</text>
+  <rect x="652" y="468" width="11" height="11" rx="2" fill="#6366F1"/>
+  <text x="668" y="477.5" font-size="9.8" fill="#334155">Rand. Fixed B</text>
+  <rect x="756" y="468" width="11" height="11" rx="2" fill="#F59E0B"/>
+  <text x="772" y="477.5" font-size="9.8" fill="#334155">Spatial Gauge</text>
+  <rect x="862" y="468" width="11" height="11" rx="2" fill="#94A3B8"/>
+  <text x="878" y="477.5" font-size="9.8" fill="#334155">Integer Fixed B*</text>
 
   <!-- ================= PANEL C ================= -->
   <text x="1066" y="44" class="ptitle">C. Multi-Seed Ensemble Sensitivity (5 Splits)</text>
