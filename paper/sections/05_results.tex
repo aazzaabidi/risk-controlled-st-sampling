@@ -315,9 +315,42 @@ Archetypes $A = 8$ & $0.070 \pm 0.037$ & $2.03 \pm 0.87$ & $2.20 \pm 0.98$ & $0.
 }
 \end{table}
 
-\subsection{Stage 5 Exploratory Explanations Audit and Chance Controls}
+\subsection{Archetype Biological Characterization and Exploratory Stage 5 Audit}
 \label{sec:res_explainability}
 
+\paragraph{Biological characterization of training ST molecular archetypes.}
+To ground the unsupervised $A = 6$ k-means molecular archetypes biologically, Table~\ref{tab:archetype_markers} summarizes the seed-42 training centroids by spot prevalence, cohort-wide patient presence ($\mathcal{A}_i^+$), top up-regulated marker genes ranked by one-vs-rest centroid $z$-score contrast ($\Delta z$), and post-hoc putative biological interpretation. Centroids are well separated transcriptionally (mean off-diagonal cosine $-0.182$ on ccRCC across $28{,}265$ training QC spots; $-0.191$ on IDC across $19{,}198$ spots) and exhibit moderate-to-high cross-fold reproducibility across the five patient-disjoint training folds (mean best-match centroid cosine $0.750 \pm 0.060$ on ccRCC vs.\ $0.665 \pm 0.066$ on multi-cohort legacy ST IDC, aligning with the stronger molecular stopping-gauge AUROC on ccRCC). In both cancers, the archetypes span both prevalent states---such as MHC/macrophage--plasma-cell ccRCC (A3: \emph{HLA-DRB1}, \emph{IGHG4}, \emph{NDUFA4L2}, \emph{APOE}; $79\%$ of patients) and luminal epithelial--stromal IDC (A1: \emph{MUC1}, \emph{FXYD3}, \emph{COL1A1}; $81\%$)---and localized minority niches present in only a subset of patients, including hypoxic/lipid-invasive ccRCC (A5: \emph{IGFBP1}, \emph{MMP7}, \emph{SCD}, \emph{HILPDA}; $21\%$), vascular/basement-membrane IDC (A5: \emph{CAPS}, \emph{MFGE8}, \emph{COL4A2}; $13\%$), and \emph{TFF3}/\emph{GATA3}-enriched ER-luminal IDC (A6; $16\%$), alongside distinct HER2-amplicon inflammatory (A2: \emph{S100A8/A9}, \emph{STARD3}, \emph{ERBB2}) and lipogenic (A3: \emph{SCD}, \emph{FADS2}, \emph{GRB7}) programs.
+
+\begin{table}[t]
+\centering
+\caption{Characterization of the $A = 6$ training ST molecular archetypes (seed~42 training folds; cross-fold centroid cosine $0.750 \pm 0.060$ on ccRCC, $0.665 \pm 0.066$ on IDC). Putative programs reflect post-hoc biological interpretation of top marker genes ranked by one-vs-rest centroid contrast ($\Delta z$) rather than manual pathologist labels.}
+\label{tab:archetype_markers}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccp{6.4cm}l}
+\toprule
+\textbf{Track} & \textbf{Arch.} & \textbf{Spots} & \textbf{Patients ($\mathcal{A}_i^+$)} & \textbf{Top Up-Regulated Marker Genes ($\Delta z$)} & \textbf{Putative Program (post-hoc)} \\
+\midrule
+Kidney ccRCC & A1 & 15.7\% & 13/24 (54\%) & \emph{LUM} (+1.39), \emph{POSTN} (+1.34), \emph{COL5A1} (+1.31), \emph{HTRA1} (+1.25), \emph{COL1A1} (+1.16) & Fibrotic / ECM stroma \\
+Kidney ccRCC & A2 & 12.6\% & 6/24 (25\%) & \emph{C5ORF46} (+2.73), \emph{MT1G} (+1.69), \emph{PGF} (+1.46), \emph{SLC39A14} (+1.45), \emph{PNCK} (+1.44) & Angiogenic / metal-stress tumor \\
+Kidney ccRCC & A3 & 15.4\% & 19/24 (79\%) & \emph{HLA-DRB1} (+1.30), \emph{HLA-A} (+1.19), \emph{IGHG4} (+1.01), \emph{NDUFA4L2} (+0.99), \emph{APOE} (+0.94) & Immune / macrophage--plasma ccRCC \\
+Kidney ccRCC & A4 & 25.4\% & 11/24 (46\%) & \emph{HLA-A} (+1.62), \emph{HLA-DRB1} (+1.61), \emph{HLA-DQB1} (+1.61), \emph{CCND1} (+1.57), \emph{SLC3A1} (+1.50) & MHC-high / renal tubular tumor \\
+Kidney ccRCC & A5 & 12.6\% & 5/24 (21\%) & \emph{IGFBP1} (+2.46), \emph{MMP7} (+1.82), \emph{SCD} (+1.73), \emph{HILPDA} (+1.70), \emph{CTHRC1} (+1.64) & Hypoxic / lipid-invasive niche \\
+Kidney ccRCC & A6 & 18.3\% & 10/24 (42\%) & \emph{SFRP1} (+1.80), \emph{PPP1R14A} (+1.52), \emph{IGHJ6} (+1.40), \emph{TPM2} (+1.39), \emph{DCN} (+1.32) & Vascular / myofibroblast stroma \\
+\midrule
+Breast IDC & A1 & 29.4\% & 25/31 (81\%) & \emph{MUC1} (+1.58), \emph{CRABP2} (+1.32), \emph{FXYD3} (+1.04), \emph{CRIP1} (+1.02), \emph{COL1A1} (+0.92) & Luminal epithelial--stromal tumor \\
+Breast IDC & A2 & 13.3\% & 11/31 (36\%) & \emph{S100A8} (+1.74), \emph{S100A9} (+1.56), \emph{IFI27} (+1.25), \emph{STARD3} (+1.13), \emph{ERBB2} (+1.10) & Inflammatory / HER2-amplicon \\
+Breast IDC & A3 & 22.1\% & 11/31 (36\%) & \emph{SCD} (+1.71), \emph{LLGL2} (+1.69), \emph{FADS2} (+1.56), \emph{GRB7} (+1.56), \emph{KRT7} (+1.50) & HER2-amplicon / lipogenic ductal \\
+Breast IDC & A4 & 17.6\% & 24/31 (77\%) & \emph{S100A9} (+1.14), \emph{C3} (+0.77), \emph{MGP} (+0.56), \emph{TAGLN} (+0.48), \emph{APOD} (+0.46) & Complement / reactive stroma \\
+Breast IDC & A5 & 9.9\% & 4/31 (13\%) & \emph{CAPS} (+2.52), \emph{MFGE8} (+1.99), \emph{NDUFB9} (+1.55), \emph{A2M} (+1.42), \emph{COL4A2} (+1.31) & Vascular / basement-membrane niche \\
+Breast IDC & A6 & 7.7\% & 5/31 (16\%) & \emph{TFF3} (+2.53), \emph{GATA3} (+1.73), \emph{AZGP1} (+1.69), \emph{CLU} (+1.64), \emph{ECM1} (+1.61) & ER-positive / luminal-secretory \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Exploratory Stage~5 explanations audit and chance controls.}
 Because our primary contribution lies in Stages~1--4, we report Stage~5 strictly as an \emph{exploratory} audit of H\&E-only explanations against held-out ST expression and explicit null controls (Table~\ref{tab:explainability_audit} and Figure~\ref{fig:explainability_results}), highlighting both above-chance signals and clear failure modes:
 \begin{itemize}
   \item \textbf{Internal tracks vs.\ null controls:} Global H\&E-projected gene signatures (constrained to the rank $\le A = 6$ centroid subspace) achieve modest but clearly above-chance Pearson correlation internally: $+0.240$ on ccRCC (5-split mean $0.341$, vs.\ random permutation $+0.004$ and constant mean-centroid $-0.048$) and $+0.269$ on IDC (vs.\ random $+0.016$ and mean-centroid $-0.027$). On ccRCC, differential-gene correlation between selected core $x$ and rejected neighbor $z$ also exceeds random permutation ($+0.181$ vs.\ $+0.011$, and $+0.100$ for S2-omics-style). However, across \emph{all} tracks, top-20 differential marker recall ($0.055$--$0.077$) falls \emph{at or below} the uniform random-chance expectation ($20 / 250 = 0.080$), showing that fine-grained top-20 marker lists between closely spaced neighboring cores are not reliably recovered. Moreover, swap loss degradation is $0.000$ on ccRCC (because remaining cores at $\theta = 0.76$ redundantly cover all archetypes), and internal IDC disagreement--error correlation is negative for both methods ($-0.342$ and $-0.465$).
