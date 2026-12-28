@@ -139,6 +139,8 @@ def load_track_patients_st_only(
         pid = row["canonical_patient_id"].strip()
         cid = row["cohort_id"].strip()
         pixel_size = float(row.get("pixel_size_um_estimated") or 0.5)
+        spot_diam = float(row.get("spot_diameter") or 55.0)
+        pitch = float(row.get("inter_spot_dist") or 100.0)
         cmap = col_maps[sid]
         col_idx = [cmap[g] for g in gene_panel]
         adata = ad.read_h5ad(str(data_dir / "st" / f"{sid}.h5ad"))
@@ -158,7 +160,7 @@ def load_track_patients_st_only(
             patient_id=pid,
             cohort_id=cid,
             patch_coords_um=dummy_coords,
-            patch_size_um=100.0,
+            patch_size_um=max(spot_diam, pitch * 0.8),
             patch_embeddings=np.zeros((1, 1), dtype=np.float64),
             patch_tumor_purity=np.ones(1, dtype=np.float64),
             spot_coords_um=spot_coords_um,

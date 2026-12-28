@@ -443,13 +443,15 @@ def main() -> None:
     parser.add_argument("--output-dir", type=str, default="outputs/final_verification")
     parser.add_argument("--seeds", type=int, nargs="+", default=[42, 43, 44, 45, 46])
     parser.add_argument("--top-n-query", type=int, default=100)
+    parser.add_argument("--skip-ora", action="store_true", help="Skip MSigDB Hallmark ORA and run residual-loss audit only.")
     args = parser.parse_args()
 
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    gene_sets = fetch_msigdb_hallmark_gmt(out_dir / "MSigDB_Hallmark_2020.gmt")
-    print(f"[ORA] Loaded {len(gene_sets)} official MSigDB_Hallmark_2020 gene sets.")
+    gene_sets = {} if args.skip_ora else fetch_msigdb_hallmark_gmt(out_dir / "MSigDB_Hallmark_2020.gmt")
+    if not args.skip_ora:
+        print(f"[ORA] Loaded {len(gene_sets)} official MSigDB_Hallmark_2020 gene sets.")
 
     ora_all: list[dict[str, Any]] = []
     res_all: list[dict[str, Any]] = []
@@ -489,16 +491,17 @@ def main() -> None:
         tr42 = perm42[: max(2, int(round(frac_tr * len(perm42))))]
         arch42 = fit_reference_archetypes(tr42, n_archetypes=6, seed=args.seeds[0])
 
-        ora_res = compute_full_transcriptome_archetype_ora(
-            track=label,
-            manifest_rows=rows,
-            t_data_dir=t_data_dir,
-            train_patients=tr42,
-            arch_model=arch42,
-            gene_sets=gene_sets,
-            top_n_query=args.top_n_query,
-        )
-        ora_all.append(ora_res)
+        if not args.skip_ora:
+            ora_res = compute_full_transcriptome_archetype_ora(
+                track=label,
+                manifest_rows=rows,
+                t_data_dir=t_data_dir,
+                train_patients=tr42,
+                arch_model=arch42,
+                gene_sets=gene_sets,
+                top_n_query=args.top_n_query,
+            )
+            ora_all.append(ora_res)
 
         res_rows = evaluate_residual_loss_and_abstention(
             track_label=label,
