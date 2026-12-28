@@ -32,6 +32,7 @@ from rcst.adaptive_pipeline import (
 from rcst.noisy_or import (
     AdaptiveCoreConfig,
     build_cores_and_ground_truth,
+    missed_archetype_loss,
     run_st_oracle_greedy,
 )
 from rcst.rarity import fit_reference_archetypes
@@ -371,14 +372,12 @@ def evaluate_residual_loss_and_abstention(
                 for idx_p, p in enumerate(heldout_p):
                     geom = _build_st_only_geom(p, arch_model, cfg)
                     if method_name == "ST-Oracle":
-                        tr = run_st_oracle_greedy(geom, cfg)
-                        res_l = float(tr.loss_by_k[tr.k_max])
+                        sel = run_st_oracle_greedy(geom, cfg)
                     elif method_name == "Farthest-point":
                         sel = _select_farthest_point_spatial(geom, cfg.b_max)
-                        res_l = float(geom.realized_loss(sel))
                     else:
                         sel = _select_random_spacing_feasible(geom, cfg.b_max, seed=sd + 17 * idx_p)
-                        res_l = float(geom.realized_loss(sel))
+                    res_l = float(missed_archetype_loss(geom, sel, cfg.capture_min_spots))
                     ho_losses[idx_p] = res_l
                     heldout_res_losses.append(res_l)
 
