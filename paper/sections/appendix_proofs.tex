@@ -48,7 +48,12 @@ Under equal-radius Euclidean separation $\|\mathbf{c}_s - \mathbf{c}_{s'}\|_2 \g
 \begin{equation}
   c^2 = a^2 + b^2 - 2ab\cos\phi \le a^2 + b^2 - ab = a^2 - b(a - b) \le a^2 < d_{\min}^2,
 \end{equation}
-contradicting $c \ge d_{\min}$. Note that six vertices on a regular hexagon of radius $d_{\min}$ around $\mathbf{c}_0$ lie at distance \emph{exactly} $d_{\min}$ from $\mathbf{c}_0$ and therefore do not conflict with $\mathbf{c}_0$; every conflicting center lies strictly inside the open disc of radius $d_{\min}$. Hence $\phi > \pi/3$ strictly for every pair, and because the angles around $\mathbf{c}_0$ sum to $2\pi$, at most $5$ mutually non-conflicting centers can conflict with $\mathbf{c}_0$. Furthermore, intersecting spacing feasibility with the cardinality cap $|S| \le B_{\max}$ preserves the $5$-independence-system bound: for any subset $Y \subseteq \mathcal{S}_i$ and any two maximal feasible subsets $I_1, I_2 \subseteq Y$, if $|I_2| = B_{\max}$ then $|I_1| \le B_{\max} = |I_2| \le 5|I_2|$; if $|I_2| < B_{\max}$, every $y \in I_1$ either belongs to $I_2$ (matching $1$ element and conflicting with $0$ others in $I_1$) or conflicts with at least one $x \in I_2$ (at most $5$ elements of $I_1$ per $x$), giving $|I_1| \le 5|I_2|$ in all cases and the worst-case surrogate guarantee $F_i(S_{\mathrm{greedy}}) \ge \frac{1}{6}\max_{S \text{ feasible}} F_i(S)$ \cite{fisher1978analysis}. Crucially, because Stage~4 calibrates against realized ground-truth ST loss rather than the surrogate objective $F_i$, any optimization gap or surrogate misspecification can affect only core efficiency, never the validity of the downstream ST risk certificate.
+contradicting $c \ge d_{\min}$. Note that six vertices on a regular hexagon of radius $d_{\min}$ around $\mathbf{c}_0$ lie at distance \emph{exactly} $d_{\min}$ from $\mathbf{c}_0$ and therefore do not conflict with $\mathbf{c}_0$; every conflicting center lies strictly inside the open disc of radius $d_{\min}$. Hence $\phi > \pi/3$ strictly for every pair, and because the angles around $\mathbf{c}_0$ sum to $2\pi$, at most $5$ mutually non-conflicting centers can conflict with $\mathbf{c}_0$. Furthermore, although intersecting a general $p$-system with an arbitrary matroid can yield a $(p+1)$-system, intersecting spacing feasibility with the \emph{uniform} cardinality matroid $\{S : |S| \le B_{\max}\}$ strictly preserves the $5$-independence-system bound. Let $Y \subseteq \mathcal{S}_i$ be any subset and let $I_1, I_2 \subseteq Y$ be any two maximal feasible subsets of $Y$ under both spacing and $|S| \le B_{\max}$:
+\begin{itemize}
+  \item \emph{Case 1 ($|I_2| = B_{\max}$):} Because $I_1$ is feasible, $|I_1| \le B_{\max} = |I_2| \le 5|I_2|$.
+  \item \emph{Case 2 ($|I_2| < B_{\max}$):} The cardinality cap is non-binding on $I_2$, so $I_2$ is maximal in the spacing-conflict system alone. Consequently, every $y \in I_1 \setminus I_2$ must conflict with at least one $x \in I_2$; moreover, $y$ cannot conflict with any $x \in I_1 \cap I_2$ because $I_1$ is conflict-free. Thus every $y \in I_1 \setminus I_2$ conflicts with at least one $x \in I_2 \setminus I_1$, and by the angle bound each $x \in I_2 \setminus I_1$ conflicts with at most $5$ elements of $I_1 \setminus I_2$. Counting gives $|I_1 \setminus I_2| \le 5|I_2 \setminus I_1|$, hence $|I_1| = |I_1 \cap I_2| + |I_1 \setminus I_2| \le |I_1 \cap I_2| + 5|I_2 \setminus I_1| \le 5|I_2|$.
+\end{itemize}
+This yields the classical greedy surrogate approximation $F_i(S_{\mathrm{greedy}}) \ge \frac{1}{6}\max_{S \text{ feasible}} F_i(S)$ \cite{fisher1978analysis}. Crucially, this surrogate optimization bound plays no role in statistical risk validity: because Stage~4 calibrates directly against realized ground-truth ST loss, any optimization gap or surrogate misspecification can affect only core efficiency, never the validity of the downstream ST risk certificate.
 
 \subsection{Offline Calibration: Hoeffding--Bentkus RCPS and Marginal CRC}
 
@@ -76,12 +81,56 @@ When $N_{\mathrm{cal}}$ falls below the Hoeffding--Bentkus floor, bounded monoto
 \end{equation}
 guaranteeing $\mathbb{E}[L_{\mathrm{test}}(S_{\mathrm{test}}(\widehat{\theta})) \mid E_{\mathrm{test}} = 1] \le \alpha$ under patient-level exchangeability (requiring $N_{\mathrm{cal}} > \alpha^{-1} - 1$), or abstaining if no $\theta \in \Theta$ satisfies the inequality.
 
-\subsection{Contrastive and Archetype-Projected Explanations}
+\subsection{Objective-Term Decomposition and Archetype Centroid Projection}
 
-For each selected core $x \in S_i(\widehat{\theta}_\delta)$ chosen at greedy step $k$, normalized patch-level spatial attention weights are given by $\alpha_{x \to u} = \widetilde{w}_u H_{i,u,x} / \sum_{v \in \mathcal{U}_i} \widetilde{w}_v H_{i,v,x}$. For any spatially adjacent rejected candidate $z \in \mathcal{N}(x)$ (within distance $2d$), the exact contrastive gain advantage $\Delta_i(x \mid S_{i,k-1}) - \Delta_i(z \mid S_{i,k-1})$ decomposes additively into spatial coverage gain $\lambda[\Delta F_i^{\mathrm{spatial}}(x) - \Delta F_i^{\mathrm{spatial}}(z)]$ and molecular capture gain $(1-\lambda)[\Delta F_i^{\mathrm{molecular}}(x) - \Delta F_i^{\mathrm{molecular}}(z)]$, paired with per-archetype ensemble disagreement $\mathrm{Var}_m(c^{(m)}_{i,x,a})$.
+For each selected core $x \in S_i(\widehat{\theta}_\delta)$ chosen at greedy step $k$, normalized patch coverage weights are given by $\alpha_{x \to u} = \widetilde{w}_u H_{i,u,x} / \sum_{v \in \mathcal{U}_i} \widetilde{w}_v H_{i,v,x}$. For any spatially adjacent rejected candidate $z \in \mathcal{N}(x)$ (within distance $2d$), the exact contrastive gain advantage $\Delta_i(x \mid S_{i,k-1}) - \Delta_i(z \mid S_{i,k-1})$ re-expresses~\eqref{eq:combined_obj} additively into spatial coverage gain $\lambda[\Delta F_i^{\mathrm{spatial}}(x) - \Delta F_i^{\mathrm{spatial}}(z)]$ and molecular capture gain $(1-\lambda)[\Delta F_i^{\mathrm{molecular}}(x) - \Delta F_i^{\mathrm{molecular}}(z)]$, paired with per-archetype ensemble disagreement $\mathrm{Var}_m(c^{(m)}_{i,x,a})$.
 
-Finally, letting $\bar{p}_{x,a}$ be the ensemble-averaged tumor-weighted archetype distribution inside core $x$ and $\boldsymbol{\mu}_a \in \mathbb{R}^G$ the training-set ST expression centroid of archetype $a$, the H\&E-projected gene signature of core $x$ is
+Finally, letting $\bar{p}_{x,a}$ be the ensemble-averaged tumor-weighted archetype distribution inside core $x$ and $\boldsymbol{\mu}_a \in \mathbb{R}^G$ the training-set ST expression centroid of archetype $a$, the rank-$\le A$ H\&E-projected gene signature of core $x$ is
 \begin{equation}
   \hat{\mathbf{g}}_x = \sum_{a=1}^{A} \bar{p}_{x,a}\,\boldsymbol{\mu}_a \in \mathbb{R}^G,
 \end{equation}
-yielding differential marker signatures $\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$, pathway enrichment scores, and pairwise inter-core genetic complementarity $\cos(\hat{\mathbf{g}}_x, \hat{\mathbf{g}}_{x'})$ across $x, x' \in S_i(\widehat{\theta}_\delta)$.
+yielding differential marker signatures $\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$ and pairwise inter-core genetic complementarity $\cos(\hat{\mathbf{g}}_x, \hat{\mathbf{g}}_{x'})$ across $x, x' \in S_i(\widehat{\theta}_\delta)$.
+
+\section{Exploratory Stage~5 Audit and Chance Controls}
+\label{app:explainability}
+
+Because our primary methodological contribution lies in Stages~1--4 (distribution-free offline risk calibration and gauge-audited adaptive stopping), we defer the detailed empirical audit of optional Stage~5 H\&E-only readouts against held-out ST expression and explicit null controls to this appendix (Table~\ref{tab:explainability_audit} and Figure~\ref{fig:explainability_results}). This audit transparently documents both modest above-chance global signals and substantial failure modes:
+\begin{itemize}
+  \item \textbf{Internal tracks vs.\ null controls:} Global H\&E-projected gene signatures (constrained to the rank-$\le A = 6$ centroid subspace) achieve modest but clearly above-chance Pearson correlation internally: $+0.240$ on ccRCC (5-split mean $0.341$, vs.\ random permutation $+0.004$ and constant mean-centroid $-0.048$) and $+0.269$ on IDC (vs.\ random $+0.016$ and mean-centroid $-0.027$). On ccRCC, differential-gene correlation between selected core $x$ and rejected neighbor $z$ also exceeds random permutation ($+0.181$ vs.\ $+0.011$, and $+0.100$ for S2-omics-style). However, across \emph{all} tracks, top-20 differential marker recall ($0.055$--$0.077$) falls \emph{at or below} the uniform random-chance expectation ($20 / 250 = 0.080$), showing that fine-grained top-20 marker lists between closely spaced neighboring cores are not reliably recovered. Moreover, swap loss degradation is $0.000$ on ccRCC (because remaining cores at $\theta = 0.76$ redundantly cover all archetypes), and internal IDC disagreement--error correlation is negative for both methods ($-0.342$ and $-0.465$).
+  \item \textbf{External cross-platform shift (5 Visium patients):} Under zero-retraining transfer from $200\,\mu\text{m}$ legacy ST to $100\,\mu\text{m}$ external Visium, point-wise H\&E-to-gene correlation collapses near zero ($+0.040$, vs.\ random $+0.004$ and mean-centroid $-0.178$) and mean swap degradation is negative ($-0.033$). Computed across the $10$ audited test cores clustered within these $5$ patients (non-independent observations), ensemble disagreement correlates with projection error ($r = +0.696$), but because S2-omics-style shows a nearly identical correlation ($r = +0.676$), this signal reflects the UNI--softmax predictor itself and remains preliminary.
+  \item \textbf{Illustrative readouts:} Per-patient differentials $\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$ (Figure~\ref{fig:explainability_results}C) provide qualitative illustrations of recognizable tumor and immune genes (\emph{IGFBP1}, \emph{CTHRC1}, \emph{MMP7}, \emph{IGKV4-1} \cite{meylan2022tertiary} in ccRCC; \emph{FASN}, \emph{SCD}, \emph{PSMD3}, \emph{FN1} in IDC) rather than statistically enriched fine-grained marker recovery.
+\end{itemize}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_explainability_audit.pdf}
+\caption{Exploratory Stage~5 audit grounded against held-out ST expression. \textbf{(A)} Selected internal audit metrics comparing the proposed policy against S2-omics-style selection (complete favorable, unfavorable, and null-control metrics appear in Table~\ref{tab:explainability_audit}). \textbf{(B)} Cross-platform shift audit ($10$ clustered cores from $5$ external Visium patients): direct gene projection collapses ($r = +0.040$), while ensemble disagreement correlates with projection error for both methods ($r = +0.696$ vs.\ $+0.676$). \textbf{(C)} Illustrative H\&E-only contrastive marker differentials ($\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$) in kidney ccRCC and breast IDC.}
+\label{fig:explainability_results}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Quantitative exploratory Stage~5 audit (seed~42, H\&E-only outputs evaluated against ground-truth ST alongside random-permutation and constant mean-centroid null controls). Expected random Top-20 recall is $20/250 = 0.080$.}
+\label{tab:explainability_audit}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccccccc}
+\toprule
+\textbf{Track} & \textbf{Method / Null} & \textbf{Swap $\Delta L$} & \textbf{Swap $r$} & \textbf{Gene $r$} & \textbf{Mean-Ctrl $r$} & \textbf{Diff-Gene $r$} & \textbf{Top-20 Rec.} & \textbf{Stab.\ ($J$)} & \textbf{Disagr.--Err $r$} \\
+\midrule
+Kidney ccRCC & \textbf{Proposed} & 0.000 & 0.000 & 0.240 & $-0.048$ & +0.181 & 0.055 & 0.407 & +0.282 \\
+Kidney ccRCC & S2-omics-style & +0.065 & $-0.044$ & 0.347 & +0.067 & +0.100 & 0.028 & 0.338 & +0.182 \\
+Kidney ccRCC & Random perm.\ null & -- & -- & +0.004 & -- & +0.011 & 0.080 & -- & -- \\
+\midrule
+Breast IDC Int. & \textbf{Proposed} & +0.008 & $-0.073$ & 0.269 & $-0.027$ & +0.057 & 0.077 & 0.411 & $-0.342$ \\
+Breast IDC Int. & S2-omics-style & $-0.012$ & +0.196 & 0.273 & $-0.024$ & +0.063 & 0.069 & 0.397 & $-0.465$ \\
+Breast IDC Int. & Random perm.\ null & -- & -- & +0.016 & -- & $-0.008$ & 0.080 & -- & -- \\
+\midrule
+External Visium & \textbf{Proposed} & $-0.033$ & +0.362 & +0.040 & $-0.178$ & +0.040 & 0.060 & 0.208 & +0.696 \\
+External Visium & S2-omics-style & +0.058 & $-0.306$ & $-0.033$ & $-0.168$ & +0.079 & 0.100 & 0.237 & +0.676 \\
+External Visium & Random perm.\ null & -- & -- & +0.004 & -- & $-0.011$ & 0.080 & -- & -- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

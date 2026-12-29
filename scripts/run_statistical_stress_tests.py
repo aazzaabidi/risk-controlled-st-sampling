@@ -220,26 +220,145 @@ def compute_patient_cluster_bootstrap(
 def compute_gauge_discrimination(
     traces: Sequence[AdaptiveSelectionTrace],
     k_values: Sequence[int] = (1, 2, 3, 4),
-) -> dict[str, float | int | None]:
-    """Compute AUROC (predicting zero missed-archetype loss) and Spearman correlation of stopping gauge."""
+) -> dict[str, Any]:
+    """Compute BOTH pooled (k in 1..4) AND fixed-k (deconfounded) AUROC and Spearman correlation."""
     gauges: list[float] = []
     zero_loss: list[int] = []
     realized_cap: list[float] = []
-    for t in traces:
-        if not t.is_eligible:
-            continue
-        for k in k_values:
+    by_k: dict[str, dict[str, float | int | None]] = {}
+
+    for k in k_values:
+        gk: list[float] = []
+        zk: list[int] = []
+        rk: list[float] = []
+        for t in traces:
+            if not t.is_eligible:
+                continue
             if k <= t.k_max:
-                gauges.append(float(t.molecular_trace[k]))
-                zero_loss.append(1 if t.loss_by_k[k] <= 1e-12 else 0)
-                realized_cap.append(1.0 - float(t.loss_by_k[k]))
+                val = float(t.molecular_trace[k])
+                zl = 1 if t.loss_by_k[k] <= 1e-12 else 0
+                rc = 1.0 - float(t.loss_by_k[k])
+                gk.append(val)
+                zk.append(zl)
+                rk.append(rc)
+                gauges.append(val)
+                zero_loss.append(zl)
+                realized_cap.append(rc)
+        by_k[f"k{k}"] = {
+            "n_patients": int(len(gk)),
+            "n_pos_zero_loss": int(sum(zk)),
+            "auroc_zero_loss": _binary_auroc(np.asarray(gk), np.asarray(zk)) if gk else None,
+            "spearman_capture": float(_safe_spearman(np.asarray(gk), np.asarray(rk))) if gk else 0.0,
+        }
+
     if not gauges:
-        return {"n_steps": 0, "auroc_zero_loss": None, "spearman_capture": 0.0}
+        return {"n_steps": 0, "auroc_zero_loss": None, "spearman_capture": 0.0, "by_k": by_k}
     return {
         "n_steps": int(len(gauges)),
         "auroc_zero_loss": _binary_auroc(np.asarray(gauges), np.asarray(zero_loss)),
         "spearman_capture": float(_safe_spearman(np.asarray(gauges), np.asarray(realized_cap))),
+        "by_k": by_k,
     }
+
+
+def compute_calibration_propagated_bootstrap(
+    fold_bundles: Sequence[dict[str, Sequence[AdaptiveSelectionTrace]]],
+    theta_grid: np.ndarray,
+    b_max: int,
+    alpha: float,
+    n_boot: int = 1000,
+    seed: int = 42,
+) -> dict[str, dict[str, Any]]:
+    """Nested bootstrap propagating calibration threshold variability (re-estimates theta_hat & B* per draw).
+
+    On each bootstrap replicate b = 1..n_boot, for every fold we resample calibration patients with
+    replacement (re-calibrating theta_hat_prop, theta_hat_sp, theta_hat_fp, B*, and B_rand from scratch)
+    AND resample test patients with replacement, then pool fold means.
+    """
+    rng = np.random.default_rng(seed)
+    keys = (
+        "int_fixed_minus_adap_cores",
+        "rand_fixed_minus_adap_cores",
+        "adap_minus_int_fixed_risk",
+        "adap_minus_rand_fixed_risk",
+        "spatial_gauge_minus_mol_gauge_cores",
+        "mol_gauge_minus_spatial_gauge_risk",
+        "prop_minus_fp_ens_risk",
+        "prop_minus_fp_ens_cores",
+    )
+    samples: dict[str, list[float]] = {k: [] for k in keys}
+
+    for _ in range(n_boot):
+        fold_vals: dict[str, list[float]] = {k: [] for k in keys}
+        for fb in fold_bundles:
+            n_cal = len(fb["prop_cal"])
+            n_te = len(fb["prop_te"])
+            if n_cal == 0 or n_te == 0:
+                continue
+            ci = rng.integers(0, n_cal, size=n_cal)
+            ti = rng.integers(0, n_te, size=n_te)
+
+            p_cal = [fb["prop_cal"][int(i)] for i in ci]
+            p_te = [fb["prop_te"][int(i)] for i in ti]
+            sp_cal = [fb["sp_cal"][int(i)] for i in ci]
+            sp_te = [fb["sp_te"][int(i)] for i in ti]
+            fp_cal = [fb["fp_cal"][int(i)] for i in ci]
+            fp_te = [fb["fp_te"][int(i)] for i in ti]
+
+            c_prop = calibrate_crc_marginal_adaptive(p_cal, theta_grid, alpha=alpha)
+            rf_cal = calibrate_randomized_fixed_budget_crc(p_cal, b_max, alpha=alpha)
+            if c_prop.abstained or rf_cal["abstained"]:
+                continue
+            th_p = float(c_prop.calibrated_theta)
+            elig_p = [t for t in p_te if t.is_eligible]
+            if not elig_p:
+                continue
+            ic, il, rc, rl = eval_randomized_fixed_on_test(rf_cal, p_te)
+            ac = [float(t.cores_at_theta(th_p)) for t in elig_p]
+            al = [float(t.loss_at_theta(th_p)) for t in elig_p]
+            fold_vals["int_fixed_minus_adap_cores"].append(float(np.mean(ic) - np.mean(ac)))
+            fold_vals["rand_fixed_minus_adap_cores"].append(float(np.mean(rc) - np.mean(ac)))
+            fold_vals["adap_minus_int_fixed_risk"].append(float(np.mean(al) - np.mean(il)))
+            fold_vals["adap_minus_rand_fixed_risk"].append(float(np.mean(al) - np.mean(rl)))
+
+            c_sp = calibrate_crc_marginal_adaptive(sp_cal, theta_grid, alpha=alpha)
+            if not c_sp.abstained:
+                th_sp = float(c_sp.calibrated_theta)
+                elig_sp = [t for t in sp_te if t.is_eligible]
+                if elig_sp:
+                    sc = [float(t.cores_at_theta(th_sp)) for t in elig_sp]
+                    sl = [float(t.loss_at_theta(th_sp)) for t in elig_sp]
+                    fold_vals["spatial_gauge_minus_mol_gauge_cores"].append(float(np.mean(sc) - np.mean(ac)))
+                    fold_vals["mol_gauge_minus_spatial_gauge_risk"].append(float(np.mean(al) - np.mean(sl)))
+
+            c_fp = calibrate_crc_marginal_adaptive(fp_cal, theta_grid, alpha=alpha)
+            if not c_fp.abstained:
+                th_fp = float(c_fp.calibrated_theta)
+                elig_fp = [t for t in fp_te if t.is_eligible]
+                if elig_fp:
+                    fc = [float(t.cores_at_theta(th_fp)) for t in elig_fp]
+                    fl = [float(t.loss_at_theta(th_fp)) for t in elig_fp]
+                    fold_vals["prop_minus_fp_ens_risk"].append(float(np.mean(al) - np.mean(fl)))
+                    fold_vals["prop_minus_fp_ens_cores"].append(float(np.mean(ac) - np.mean(fc)))
+
+        for k in keys:
+            if fold_vals[k]:
+                samples[k].append(float(np.mean(fold_vals[k])))
+
+    out: dict[str, dict[str, Any]] = {}
+    for k in keys:
+        arr = np.asarray(samples[k], dtype=np.float64)
+        if arr.size == 0:
+            out[k] = {"n_valid_boot": 0, "mean": None, "ci95_low": None, "ci95_high": None}
+        else:
+            lo, hi = np.percentile(arr, [2.5, 97.5])
+            out[k] = {
+                "n_valid_boot": int(arr.size),
+                "mean": float(np.mean(arr)),
+                "ci95_low": float(lo),
+                "ci95_high": float(hi),
+            }
+    return out
 
 
 def run_stress_tests_for_track(
@@ -273,6 +392,7 @@ def run_stress_tests_for_track(
     gauge_names = ("mol_ensemble_gauge", "mol_det_m1_gauge", "spatial_cov_gauge")
     gauge_split_metrics: dict[str, list[dict[str, Any]]] = {g: [] for g in gauge_names}
     all_test_traces_by_gauge: dict[str, list[AdaptiveSelectionTrace]] = {g: [] for g in gauge_names}
+    fold_bundles: list[dict[str, Sequence[AdaptiveSelectionTrace]]] = []
 
     # 500 random cal/test re-splits accumulators
     resplit_crc_risks: list[float] = []
@@ -357,6 +477,17 @@ def run_stress_tests_for_track(
         sp_cal, sp_te = _slice(held_spat_gauge, cal_idx), _slice(held_spat_gauge, te_idx)
         fp_cal, fp_te = _slice(held_fp, cal_idx), _slice(held_fp, te_idx)
         s2_cal, s2_te = _slice(held_s2, cal_idx), _slice(held_s2, te_idx)
+
+        fold_bundles.append(
+            {
+                "prop_cal": prop_cal,
+                "prop_te": prop_te,
+                "sp_cal": sp_cal,
+                "sp_te": sp_te,
+                "fp_cal": fp_cal,
+                "fp_te": fp_te,
+            }
+        )
 
         all_test_traces_by_gauge["mol_ensemble_gauge"].extend(prop_te)
         all_test_traces_by_gauge["mol_det_m1_gauge"].extend(m1_te)
@@ -458,11 +589,19 @@ def run_stress_tests_for_track(
                 resplit_hb_risks.append(float(t_hb["realized_test_risk"]))
                 resplit_hb_cores.append(float(t_hb["mean_cores_selected"]))
 
-    # Aggregate cluster bootstrap
+    # Aggregate cluster bootstrap & calibration-propagated nested bootstrap
     cluster_boot_summary = {
         k: compute_patient_cluster_bootstrap(v, n_boot=2000, seed=42)
         for k, v in cb_records.items()
     }
+    propagated_boot_summary = compute_calibration_propagated_bootstrap(
+        fold_bundles=fold_bundles,
+        theta_grid=theta_grid,
+        b_max=cfg.b_max,
+        alpha=cfg.alpha,
+        n_boot=1000,
+        seed=42,
+    )
 
     # Aggregate gauge ablation
     gauge_summary: dict[str, Any] = {}
@@ -505,6 +644,7 @@ def run_stress_tests_for_track(
     return {
         "track": track_label,
         "cluster_bootstrap": cluster_boot_summary,
+        "propagated_bootstrap": propagated_boot_summary,
         "gauge_ablation": gauge_summary,
         "resplits_500": resplit_summary,
     }
@@ -577,6 +717,62 @@ def export_stress_test_latex(res: dict[str, Any], tag: str) -> str:
         glines.append(f"{gl} & {r_s} & {c_s} & {auc_s} & {sp_s} \\\\")
     glines += [r"\bottomrule", r"\end{tabular}%", r"}", r"\end{table}", ""]
     blocks.append("\n".join(glines))
+
+    # Fixed-k deconfounded gauge discrimination table
+    fk_lines = [
+        r"\begin{table}[t]",
+        r"\centering",
+        f"\\caption{{Fixed-$k$ (deconfounded) stopping-gauge AUROC ($L{{=}}0$) and Spearman $\\rho$ ({res['track']}, 5 splits).}}",
+        f"\\label{{tab:gauge_fixedk_{tag}}}",
+        r"\footnotesize",
+        r"\setlength{\tabcolsep}{4pt}",
+        r"\resizebox{\linewidth}{!}{%",
+        r"\begin{tabular}{lcccc}",
+        r"\toprule",
+        r"\textbf{Stopping Gauge} & \textbf{$k{=}1$ (AUROC / $\rho$)} & \textbf{$k{=}2$ (AUROC / $\rho$)} & \textbf{$k{=}3$ (AUROC / $\rho$)} & \textbf{Pooled $k{\in}\{1..4\}$} \\",
+        r"\midrule",
+    ]
+    for gk, gl in g_lbls.items():
+        gd = ga[gk]
+        bk = gd.get("by_k", {})
+        cells = []
+        for kk in ("k1", "k2", "k3"):
+            d = bk.get(kk, {})
+            au = f"{d['auroc_zero_loss']:.3f}" if d.get("auroc_zero_loss") is not None else "--"
+            sp = f"{d.get('spearman_capture', 0.0):+.3f}"
+            cells.append(f"{au} / {sp}")
+        p_au = f"{gd['auroc_zero_loss']:.3f}" if gd.get("auroc_zero_loss") is not None else "--"
+        p_sp = f"{gd.get('spearman_capture', 0.0):+.3f}"
+        fk_lines.append(f"{gl} & {cells[0]} & {cells[1]} & {cells[2]} & {p_au} / {p_sp} \\\\")
+    fk_lines += [r"\bottomrule", r"\end{tabular}%", r"}", r"\end{table}", ""]
+    blocks.append("\n".join(fk_lines))
+
+    # Calibration-propagated nested bootstrap summary
+    pb = res.get("propagated_bootstrap", {})
+    if pb:
+        plines = [
+            r"\begin{table}[t]",
+            r"\centering",
+            f"\\caption{{Calibration-propagated nested bootstrap 95\\% CIs (1{{,}}000 draws re-estimating $\\widehat{{\\theta}}$ and $B^*$ per draw) on {res['track']}.}}",
+            f"\\label{{tab:prop_boot_{tag}}}",
+            r"\footnotesize",
+            r"\setlength{\tabcolsep}{4pt}",
+            r"\resizebox{\linewidth}{!}{%",
+            r"\begin{tabular}{lcc}",
+            r"\toprule",
+            r"\textbf{Paired Comparison (Propagating $\widehat{\theta}$ Variability)} & \textbf{Mean $\Delta$} & \textbf{95\% Propagated CI} \\",
+            r"\midrule",
+        ]
+        for k, lbl in labels.items():
+            v = pb.get(k)
+            if not v or v.get("mean") is None:
+                plines.append(f"{lbl} & -- & -- \\\\")
+            else:
+                plines.append(
+                    f"{lbl} & ${v['mean']:+.3f}$ & $[{v['ci95_low']:+.3f},\\; {v['ci95_high']:+.3f}]$ \\\\"
+                )
+        plines += [r"\bottomrule", r"\end{tabular}%", r"}", r"\end{table}", ""]
+        blocks.append("\n".join(plines))
 
     # 500 re-splits summary table
     rs = res["resplits_500"]
