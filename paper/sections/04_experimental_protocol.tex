@@ -1,83 +1,18 @@
 \section{Experimental Design}
 \label{sec:experiments}
 
-All preprocessing rules, geometric constraints, model hyperparameters, and threshold grids are fixed on development patients prior to touching the calibration, locked test, or external validation cohorts. Throughout all experiments, the \emph{patient} is strictly enforced as the independent statistical unit.
+All preprocessing rules, geometric constraints, model hyperparameters, and threshold grids are fixed on development patients prior to touching the calibration, locked test, or external validation cohorts, with the \emph{patient} strictly enforced as the independent statistical unit.
 
 \subsection{Frozen Protocol Settings and Data Partitioning}
 \label{sec:exp_protocol}
 
-Each cohort is partitioned at the patient level across five fixed random split seeds ($\{42, 43, 44, 45, 46\}$; full slide manifests and code are released at \url{https://github.com/aazzaabidi/risk-controlled-st-sampling}) into strictly disjoint training, calibration ($N_{\mathrm{cal}}$), and locked test sets, with serial tissue sections deduplicated under a single canonical patient identifier (Section~\ref{sec:data}). Model fitting, archetype discovery ($A = 6$ clusters on training QC ST spots, fixed \emph{a priori} to reflect standard solid-tumor compartmentalization prior to running any sensitivity sweeps), out-of-fold presence calibration ($P^+_{i,a}$), archetype gene-centroid estimation ($\boldsymbol{\mu}_a$), and hyperparameter tuning take place exclusively inside the training set via patient-level cross-validation; tuning minimizes the mean number of realized cores among configurations achieving cross-validated risk at most $\alpha$ (noting that the frozen training policy therefore depends on $\alpha$, while remaining strictly independent of $\mathcal{D}_{\mathrm{cal}}$ and $\mathcal{D}_{\mathrm{test}}$). The calibration cohort is accessed once under the frozen policy to certify $\widehat{\theta}_\delta$ (or abstain), and the locked test and external validation cohorts are evaluated once without modifying any parameter.
+Each cohort is partitioned at the patient level across five fixed split seeds ($\{42, 43, 44, 45, 46\}$; manifests and code at \url{https://github.com/aazzaabidi/risk-controlled-st-sampling}) into strictly disjoint training, calibration ($N_{\mathrm{cal}}$), and locked test sets after deduplicating serial sections (Section~\ref{sec:data}). Archetype discovery ($A = 6$ training QC ST clusters, fixed \emph{a priori}), out-of-fold presence and core-capture calibration, archetype centroid estimation ($\boldsymbol{\mu}_a$), and hyperparameter selection occur exclusively inside the training set via patient-level cross-validation (minimizing mean realized cores subject to cross-validated risk $\le \alpha$, keeping the frozen policy independent of $\mathcal{D}_{\mathrm{cal}}$ and $\mathcal{D}_{\mathrm{test}}$). The calibration cohort is accessed once to certify $\widehat{\theta}_\delta$ (or abstain), and test and external cohorts are evaluated once without modifying any parameter.
 
-Core geometry mirrors standard $1.0\,\text{mm}$ tissue coring ($r = 0.5\,\text{mm}$, $d = 1.0\,\text{mm}$, separation margin $\delta_{\mathrm{margin}} \ge 0$, stride $250\,\mu\text{m}$, maximum budget $B_{\max} = 8$). Ground-truth archetype presence $\mathcal{A}_i^+$ uses a platform-adaptive spot floor $\tau_{\mathrm{pres}} = \max(5, \lceil 0.01\,N_{\mathrm{QC}} \rceil)$ so that single-spot noise is filtered on dense 10x Visium slides ($\sim 3{,}200$ spots) without erasing localized niches on sparser legacy ST slides ($\sim 400$ spots). Default eligibility is $A_{\min} = 1$, default archetype weights are uniform ($\omega_a = 1$), the default objective trade-off is fixed at $\lambda = 0.25$ (prioritizing molecular capture while preserving a spatial-coverage tie-breaker; on development sweeps across $\lambda \in \{0, 0.25, 0.50, 0.75, 1\}$, $\lambda = 0.25$ avoided the CRC risk inflation observed at higher spatial weights such as $\lambda = 0.50$--$1.00$ on IDC, where single-split risk rose from $0.042$ to $0.187$--$0.229$), and the threshold grid spans $\Theta = \{0, 0.02, \dots, 1\}$. Table~\ref{tab:exp_setup} summarizes the frozen defaults.
+Core geometry mirrors standard $1.0\,\text{mm}$ coring ($r = 0.5\,\text{mm}$, $d = 1.0\,\text{mm}$, $\delta_{\mathrm{margin}} = 0$, stride $250\,\mu\text{m}$, $B_{\max} = 8$). Ground-truth archetype presence $\mathcal{A}_i^+$ uses $\tau_{\mathrm{pres}} = \max(5, \lceil 0.01\,N_{\mathrm{QC}} \rceil)$, default eligibility is $A_{\min} = 1$, default archetype weights are uniform ($\omega_a = 1$), and the default trade-off is $\lambda = 0.25$ (prioritizing molecular capture while preserving a spatial tie-breaker; development sweeps over $\lambda \in \{0, 0.25, 0.50, 0.75, 1\}$ showed higher spatial weights inflated IDC risk from $0.042$ to $0.187$--$0.229$). The threshold grid is $\Theta = \{0, 0.02, \dots, 1\}$, evaluated at $\alpha = 0.20, \delta = 0.10$ (plus strict $\alpha = 0.10, \tau_{\mathrm{cap}} = 3$). Frozen defaults are summarized in Supplementary Table~\ref{tab:exp_setup} (Appendix~\ref{app:supp_tables}).
 
-\begin{table}[H]
-\centering
-\caption{Frozen experimental defaults fixed prior to calibration, locked testing, and explainability auditing.}
-\label{tab:exp_setup}
-\footnotesize
-\setlength{\tabcolsep}{5pt}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{ll}
-\toprule
-\textbf{Component} & \textbf{Frozen Default / Evaluation Grid} \\
-\midrule
-Core geometry & $r = 0.5\,\text{mm}$ ($d = 1.0\,\text{mm}$), $\delta_{\mathrm{margin}} = 0$, stride $250\,\mu\text{m}$, $B_{\max} = 8$ \\
-H\&E eligibility & Tumor purity $\ge 0.30$, tissue coverage $\ge 0.50$ \\
-Molecular model & Frozen UNI embeddings \cite{chen2024uni}, $M = 10$ softmax heads, $A = 6$ archetypes \\
-Ground-truth ST events & Presence $\tau_{\mathrm{pres}} = \max(5, \lceil 0.01 N_{\mathrm{QC}} \rceil)$; capture $\sum_{s\in S} N_{i,s,a} > 0$; $A_{\min} = 1$ \\
-Objective \& stopping & $\lambda \in [0, 1]$ (default $0.25$), $\omega_a = 1$, $\epsilon = 10^{-3}$, $\Theta = \{0, 0.02, \dots, 1\}$ \\
-Statistical calibration & Target risk $\alpha \in \{0.15, 0.20\}$, confidence $1 - \delta = 0.90$ ($\delta = 0.10$); Hoeffding--Bentkus RCPS \& marginal CRC \\
-Explainability audit & Contrastive neighborhood $\mathcal{N}(x)$ ($r \le d_{xz} \le 2d$); top-$20$ markers $\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$; ST grounding \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-\subsection{Baselines}
+\subsection{Baselines and Evaluation Metrics}
 \label{sec:exp_baselines}
 
-All competing methods operate on identical eligible candidate cores $\mathcal{S}_i$ and identical non-overlap constraints (Section~\ref{sec:cores_ensemble}). Each baseline generates its own ordered spacing-feasible sequence $S_{i,1}, \dots, S_{i,K_i}$ according to its native selection rule; to compare selectors under both matched fixed budgets ($L@B{=}2$, $L@B{=}4$) and identical adaptive calibration, our adaptive wrapper evaluates the \emph{same} frozen H\&E molecular capture gauge $\widehat{C}_i(S_{i,k})$ along each baseline's sequence to determine $k_i(\theta)$:
-\begin{enumerate}
-  \item \textbf{Random feasible:} Uniformly random spacing-feasible cores.
-  \item \textbf{Top-purity:} Greedy selection ranked by H\&E-predicted tumor purity.
-  \item \textbf{Farthest-point spatial:} Geometric dispersion maximizing pairwise core distance.
-  \item \textbf{Morphology diversity (S2-omics-style):} Unsupervised diversity and clustering in core-averaged H\&E foundation-embedding space without ST molecular supervision \cite{yuan2025s2omics}.
-  \item \textbf{Spatial-only ($\lambda = 1$) \& Molecular-only ($\lambda = 0$):} Single-objective ablations of~\eqref{eq:combined_obj}.
-  \item \textbf{Combined adaptive (proposed):} Constrained greedy on $F_i(S)$ with patient-adaptive stopping $k_i(\widehat{\theta}_\delta)$.
-  \item \textbf{Fixed-budget calibration:} Special case assigning a single constant core count $\widehat{B}$ to every patient, directly testing the efficiency gain of adaptive stopping.
-  \item \textbf{ST-Oracle (ceiling):} Non-deployable upper bound selecting separation-feasible cores using ground-truth ST archetype counts.
-\end{enumerate}
+All methods share identical eligible candidates $\mathcal{S}_i$ and physical non-overlap constraints. Each baseline produces its native spacing-feasible core order $S_{i,1}, \dots, S_{i,K_i}$; to isolate selection from stopping, our adaptive wrapper applies the \emph{same} frozen stopping gauge $\widehat{C}_i$ to every baseline: (1)~\textbf{Random feasible}; (2)~\textbf{Top-purity} (H\&E-predicted tumor purity); (3)~\textbf{Farthest-point spatial} (geometric dispersion, evaluated with both ensemble and deterministic $M = 1$ stopping); (4)~\textbf{Morphology diversity (S2-omics-style)} (unsupervised diversity on core-averaged foundation embeddings without ST supervision \cite{yuan2025s2omics}); (5)~\textbf{Spatial-only ($\lambda = 1$)} and \textbf{Molecular-only ($\lambda = 0$)}; (6)~\textbf{Combined adaptive (proposed)}; (7)~\textbf{Fixed-budget calibration} (integer $B^*$ and continuous randomized $B_{\mathrm{rand}}$ mixing $B^* - 1$ and $B^*$ without inspecting the test slide); and (8)~\textbf{ST-Oracle (ceiling)} (non-deployable upper bound using ground-truth ST counts).
 
-\subsection{Evaluation Metrics}
-\label{sec:exp_metrics}
-
-All metrics are aggregated at the patient level across eligible test patients ($E_i = 1$):
-\begin{itemize}
-  \item \textbf{Matched-budget selection quality:} Uncalibrated missed-archetype loss at fixed budgets $L@B{=}2$ and $L@B{=}4$, directly comparing core ordering independent of adaptive stopping.
-  \item \textbf{Risk control and sample efficiency:} Realized test missed-archetype risk versus target $\alpha$, certification versus abstention rate, and mean cores selected per patient under adaptive marginal CRC, fixed-budget CRC ($\widehat{B}$), and high-probability Hoeffding--Bentkus RCPS \cite{bates2021distribution,angelopoulos2024conformal}.
-  \item \textbf{Surrogate capture calibration:} Patient-level Brier score and expected calibration error (ECE) comparing noisy-OR predicted capture $\overline{C}_{i,a}(S_{i,k})$ against binary ground-truth ST capture across $k \in \{1, \dots, 4\}$.
-\end{itemize}
-
-\subsection{Quantitative Audit of Explanations}
-\label{sec:exp_explainability}
-
-To evaluate our H\&E-only explanations (Section~\ref{sec:explainability}) objectively rather than through anecdotal visual overlays alone, we measure four quantitative criteria grounded against held-out ST expression:
-\begin{enumerate}
-  \item \textbf{Contrastive faithfulness (swap test):} For each selected core $x \in S_i(\widehat{\theta})$ and its highest-scoring distinct rejected neighbor $z \in \mathcal{N}(x)$ ($r \le \|\mathbf{c}_x - \mathbf{c}_z\|_2 \le 2d$), we replace $x$ with $z$ and measure the resulting change in ground-truth ST missed-archetype loss ($\Delta L_{\mathrm{swap}}$) alongside its correlation with the predicted margin advantage $\Delta_i(x \mid S_{i,k-1}) - \Delta_i(z \mid S_{i,k-1})$.
-  \item \textbf{Molecular and genetic grounding:} We compare H\&E-projected gene profiles $\hat{\mathbf{g}}_x = \sum_{a} \bar{p}_{x,a}\boldsymbol{\mu}_a$ and pairwise differential signatures $\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$ against measured ST spot expression inside $x$ and $z$ via Pearson/Spearman correlation and top-20 differential marker recall.
-  \item \textbf{Inter-core genetic complementarity:} We evaluate pairwise true-ST cosine similarity across selected cores in $S_i(\widehat{\theta})$ to audit whether selected cores span distinct transcriptomic programs rather than redundant neighborhoods.
-  \item \textbf{Explanation stability and uncertainty alignment:} We quantify top-20 marker Jaccard overlap across the $M$ ensemble members and correlate core-level ensemble disagreement directly against measured gene-projection error $\|\hat{\mathbf{g}}_x - \mathbf{g}_x^{\mathrm{true}}\|_2$.
-\end{enumerate}
-
-\subsection{Ablations, Sensitivity Checks, and Cross-Cohort Validation}
-\label{sec:exp_ablations}
-
-To isolate the contribution of each component and test failure modes, we conduct six targeted studies:
-\begin{enumerate}
-  \item \textbf{Objective trade-off:} Sweep $\lambda \in \{0, 0.25, 0.5, 0.75, 1.0\}$ balancing spatial coverage and molecular capture.
-  \item \textbf{Ensemble uncertainty:} Compare $M \in \{1, 5, 10, 20\}$, where $M = 1$ tests a deterministic predictor without epistemic averaging.
-  \item \textbf{Adaptive versus fixed budget:} Quantify core savings and realized risk differences of $k_i(\widehat{\theta}_\delta)$ over constant-budget certification calibrated at the same target risk level $\alpha$.
-  \item \textbf{Event and archetype sensitivity:} Vary capture threshold ($\sum N_{i,s,a} \ge 1$ vs.\ $\ge 3$ spots) and archetype count $A \in \{4, 6, 8\}$.
-  \item \textbf{LOCO and external platform shift:} On the multi-cohort breast IDC track (ST-Net, HER2ST, and external 10x Visium), train and calibrate on source cohorts and evaluate on held-out external cohorts to audit realized risk and core efficiency when patient-level exchangeability breaks under scanner, staining, or platform shift.
-  \item \textbf{Cross-cohort explainability transfer:} Audit whether H\&E-projected gene concordance, swap faithfulness, and ensemble disagreement--error alignment transfer to the external 10x Visium breast IDC cohort without retraining.
-\end{enumerate}
+All metrics are aggregated at the patient level across eligible test patients ($E_i = 1$): matched-budget losses $L@B{=}2$ and $L@B{=}4$; realized missed-archetype risk, abstention rate, and mean selected cores under marginal CRC, fixed-budget CRC, and Hoeffding--Bentkus RCPS \cite{bates2021distribution,angelopoulos2024conformal}; deconfounded fixed-$k$ ($k \in \{1, 2, 3\}$) stopping-gauge AUROC and Spearman $\rho$; patient-level noisy-OR Brier score and ECE; and formal \texttt{MSigDB\_Hallmark\_2020} over-representation analysis (hypergeometric test + BH-FDR) of the training archetypes. We further evaluate two frozen foundation encoders (UNI \cite{chen2024uni} and Phikon \cite{filiot2023scaling}), multi-seed sensitivity over $M \in \{1, 5, 10, 20\}$ and $A \in \{4, 6, 8\}$, demanding residual-loss regimes ($\tau_{\mathrm{cap}} = 3$, truncated $B_{\max}$), and LOCO / external Visium shift diagnostics. Quantitative audit protocols for optional Stage~5 readouts appear in Appendix~\ref{app:explainability}.

@@ -134,3 +134,223 @@ External Visium & Random perm.\ null & -- & -- & +0.004 & -- & $-0.011$ & 0.080 
 \end{tabular}%
 }
 \end{table}
+
+
+\section{Supplementary Experimental Tables}
+\label{app:supp_tables}
+
+This appendix collects the frozen protocol defaults (Table~\ref{tab:exp_setup}), LOCO and external cross-platform shift diagnostics (Tables~\ref{tab:results_idc_loco}--\ref{tab:per_patient_external}), 500-split internal partition-consistency results (Table~\ref{tab:resplits_500}), patient-level noisy-OR calibration audits (Table~\ref{tab:noisy_or_cal}), demanding strict-regime and residual-loss abstention tables (Tables~\ref{tab:results_idc_strict}--\ref{tab:residual_loss_audit}), and multi-seed $M$/$A$ ablations (Table~\ref{tab:ablations_multiseed}) summarized in Sections~\ref{sec:experiments}--\ref{sec:results}.
+
+\begin{table}[t]
+\centering
+\caption{Frozen experimental defaults fixed prior to calibration, locked testing, and auxiliary auditing.}
+\label{tab:exp_setup}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+\textbf{Component} & \textbf{Frozen Default / Evaluation Grid} \\
+\midrule
+Core geometry & $r = 0.5\,\text{mm}$ ($d = 1.0\,\text{mm}$), $\delta_{\mathrm{margin}} = 0$, stride $250\,\mu\text{m}$, $B_{\max} = 8$ \\
+H\&E eligibility & Tumor purity $\ge 0.30$, tissue coverage $\ge 0.50$ \\
+Molecular model & Frozen UNI \cite{chen2024uni} (and Phikon \cite{filiot2023scaling} on IDC), $M = 10$ softmax heads, $A = 6$ archetypes \\
+Ground-truth ST events & Presence $\tau_{\mathrm{pres}} = \max(5, \lceil 0.01 N_{\mathrm{QC}} \rceil)$; capture $\sum_{s\in S} N_{i,s,a} \ge \tau_{\mathrm{cap}}$ ($\tau_{\mathrm{cap}} \in \{1, 3\}$); $A_{\min} = 1$ \\
+Objective \& stopping & $\lambda = 0.25$ (swept over $\{0, 0.25, 0.5, 0.75, 1\}$), $\omega_a = 1$, $\epsilon = 10^{-3}$, $\Theta = \{0, 0.02, \dots, 1\}$ \\
+Statistical calibration & Target risk $\alpha = 0.20$ (strict $0.10$), $\delta = 0.10$; Hoeffding--Bentkus RCPS \& marginal CRC \\
+Auxiliary Stage~5 audit & Contrastive neighborhood $\mathcal{N}(x)$ ($r \le d_{xz} \le 2d$); top-$20$ markers $\hat{\mathbf{g}}_x - \hat{\mathbf{g}}_z$; ST null controls \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Track 2 LOCO cohort shift (Train/Cal on ST-Net $\to$ Test on HER2ST, $n = 8$, frozen UNI, $\alpha = 0.20$; empirical diagnostic without formal exchangeability guarantee).}
+\label{tab:results_idc_loco}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+\textbf{Method} & \textbf{$L@B{=}2$} & \textbf{$L@B{=}4$} & \textbf{CRC $\widehat{\theta}$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed Risk} & \textbf{Fixed $B$} & \textbf{HB Cores} \\
+\midrule
+Random feasible & 0.198 & 0.031 & 0.60 & 0.062 & 2.75 & 0.062 & 3 & \text{Abstain} \\
+Top-purity & 0.240 & 0.062 & 0.56 & 0.094 & 2.62 & 0.062 & 3 & \text{Abstain} \\
+Farthest-point spatial & 0.125 & 0.000 & 0.36 & 0.167 & 1.50 & 0.125 & 2 & \text{Abstain} \\
+Farthest-point ($M{=}1$ det.\ stop) & 0.125 & 0.000 & 0.32 & 0.167 & 1.50 & 0.125 & 2 & \text{Abstain} \\
+Morphology diversity (S2-omics-style) & 0.104 & 0.073 & 0.68 & 0.073 & 3.38 & 0.073 & 4 & \text{Abstain} \\
+Spatial-only ($\lambda=1$) & 0.125 & 0.094 & 0.34 & 0.240 & 1.38 & 0.125 & 2 & \text{Abstain} \\
+Molecular-only ($\lambda=0$) & 0.062 & 0.062 & 0.50 & 0.104 & 1.88 & 0.062 & 2 & \text{Abstain} \\
+\textbf{Combined adaptive (Proposed)} & 0.125 & 0.031 & 0.60 & 0.094 & 2.25 & 0.062 & 3 & \text{Abstain} \\
+ST-Oracle (ceiling) & 0.000 & 0.000 & 0.02 & 0.000 & 1.00 & 0.000 & 1 & \text{Abstain} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Track 2 external cross-platform shift (Train/Cal on Legacy ST $200\,\mu\text{m}$ $\to$ 5 external 10x Visium patients, frozen UNI, $\alpha = 0.20$; preliminary diagnostic without formal guarantee).}
+\label{tab:results_idc_external}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+\textbf{Method} & \textbf{$L@B{=}2$} & \textbf{$L@B{=}4$} & \textbf{CRC $\widehat{\theta}$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed Risk} & \textbf{Fixed $B$} & \textbf{HB Cores} \\
+\midrule
+Random feasible & 0.117 & 0.000 & 0.66 & 0.000 & 4.40 & 0.000 & 4 & 6.20 \\
+Top-purity & 0.133 & 0.067 & 0.56 & 0.067 & 3.20 & 0.067 & 3 & \text{Abstain} \\
+Farthest-point spatial & 0.067 & 0.000 & 0.52 & 0.000 & 2.40 & 0.067 & 2 & 6.40 \\
+Farthest-point ($M{=}1$ det.\ stop) & 0.067 & 0.000 & 0.50 & 0.117 & 1.60 & 0.067 & 2 & 5.00 \\
+Morphology diversity (S2-omics-style) & 0.000 & 0.000 & 0.44 & 0.000 & 2.00 & 0.000 & 2 & \text{Abstain} \\
+Spatial-only ($\lambda=1$) & 0.133 & 0.000 & 0.44 & 0.067 & 2.20 & 0.133 & 2 & 8.00 \\
+Molecular-only ($\lambda=0$) & 0.050 & 0.000 & 0.58 & 0.000 & 2.60 & 0.000 & 3 & 7.80 \\
+\textbf{Combined adaptive (Proposed)} & 0.117 & 0.000 & 0.46 & 0.117 & 2.00 & 0.117 & 2 & 7.20 \\
+ST-Oracle (ceiling) & 0.000 & 0.000 & 0.02 & 0.000 & 1.00 & 0.000 & 1 & 1.00 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Per-patient external cross-platform breakdown on the 5 held-out 10x Visium IDC patients.}
+\label{tab:per_patient_external}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Patient ID} & \textbf{$|\mathcal{A}_i^+|$} & \textbf{Prop.\ Cores} & \textbf{Prop.\ Loss} & \textbf{S2 Cores} & \textbf{S2 Loss} & \textbf{FP Cores} & \textbf{FP Loss} \\
+\midrule
+Visium\_IDC::BlockA & 2 & 2 & 0.000 & 2 & 0.000 & 2 & 0.000 \\
+Visium\_IDC::NCBI776 & 3 & 2 & 0.000 & 2 & 0.000 & 3 & 0.000 \\
+Visium\_IDC::TENX39 & 3 & 2 & 0.333 & 2 & 0.000 & 2 & 0.000 \\
+Visium\_IDC::TENX53 & 3 & 2 & 0.000 & 2 & 0.000 & 2 & 0.000 \\
+Visium\_IDC::TENX68 & 4 & 2 & 0.250 & 2 & 0.000 & 3 & 0.000 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Internal partition-consistency check over $500$ random calibration/test re-splits on frozen held-out patient traces ($\alpha = 0.20$, $\delta = 0.10$; permutations reuse the same $24$ ccRCC or $31$ IDC patients).}
+\label{tab:resplits_500}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc|ccc}
+\toprule
+& \multicolumn{3}{c|}{\textbf{Track 1: Kidney ccRCC (500 re-splits)}} & \multicolumn{3}{c}{\textbf{Track 2: Breast IDC Int.\ (500 re-splits)}} \\
+\textbf{Policy / Calibration Rule} & \textbf{Mean Risk} & \textbf{Mean Cores} & \textbf{Splits $\le \alpha$ / Cert.} & \textbf{Mean Risk} & \textbf{Mean Cores} & \textbf{Splits $\le \alpha$ / Cert.} \\
+\midrule
+\textbf{Adaptive Molecular CRC (Proposed)} & 0.105 & 2.26 & 0.840 ($\le \alpha$) & 0.123 & 2.69 & 0.834 ($\le \alpha$) \\
+Integer Fixed-Budget CRC ($B^*$) & 0.095 & 2.57 & -- & 0.105 & 2.92 & -- \\
+Randomized Fixed-Budget CRC ($B_{\mathrm{rand}}$) & 0.124 & 2.29 & Cores $<$ Rand: 0.339 & 0.131 & 2.45 & Cores $<$ Rand: 0.260 \\
+Adaptive Spatial-Gauge CRC & 0.103 & 2.46 & -- & 0.119 & 2.57 & -- \\
+Hoeffding--Bentkus RCPS & \text{Abstain} & \text{Abstain} & Cert: 0.000 & 0.035 & 6.43 & Cert: 0.748 / $\le \alpha$: 0.997 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Patient-level noisy-OR capture calibration audit comparing predicted $\overline{C}_{i,a}(S_{i,k})$ against ground-truth binary ST capture (pooled across 5 internal splits).}
+\label{tab:noisy_or_cal}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc|cccc}
+\toprule
+& \multicolumn{4}{c|}{\textbf{Track 1: Kidney ccRCC}} & \multicolumn{4}{c}{\textbf{Track 2: Breast IDC Internal}} \\
+\textbf{Slice} & \textbf{Pred.\ $\overline{C}$} & \textbf{Emp.\ Rate} & \textbf{Brier} & \textbf{ECE} & \textbf{Pred.\ $\overline{C}$} & \textbf{Emp.\ Rate} & \textbf{Brier} & \textbf{ECE} \\
+\midrule
+Overall ($k \in \{1..4\}$) & 0.559 & 0.468 & 0.217 & 0.132 & 0.510 & 0.429 & 0.176 & 0.095 \\
+$k = 1$ core & 0.352 & 0.400 & 0.196 & 0.163 & 0.318 & 0.367 & 0.165 & 0.115 \\
+$k = 2$ cores & 0.530 & 0.450 & 0.209 & 0.161 & 0.481 & 0.429 & 0.160 & 0.116 \\
+$k = 3$ cores & 0.640 & 0.500 & 0.219 & 0.171 & 0.584 & 0.450 & 0.178 & 0.155 \\
+$k = 4$ cores & 0.715 & 0.522 & 0.243 & 0.211 & 0.656 & 0.471 & 0.200 & 0.197 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Demanding strict regime on Track 2 (Breast IDC Internal, $\alpha = 0.10$, $\tau_{\mathrm{cap}} = 3$ spots, 5 splits). On ccRCC ($N_{\mathrm{cal}} = 8 < 9$), CRC properly abstains for all methods.}
+\label{tab:results_idc_strict}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Method} & \textbf{$L@B{=}2$} & \textbf{$L@B{=}4$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed Risk} & \textbf{Fixed $B$} & \textbf{HB Cores} \\
+\midrule
+Random feasible & $0.269 \pm 0.070$ & $0.154 \pm 0.061$ & \text{Abstain} & \text{Abstain} & \text{Abstain} & \text{Abstain} & \text{Abstain} \\
+Top-purity & $0.333 \pm 0.076$ & $0.177 \pm 0.062$ & \text{Abstain} & \text{Abstain} & \text{Abstain} & \text{Abstain} & \text{Abstain} \\
+Farthest-point spatial & $0.296 \pm 0.053$ & $0.146 \pm 0.068$ & 0.094 & 6.00 & 0.094 & 5.00 & \text{Abstain} \\
+Farthest-point ($M{=}1$ det.\ stop) & $0.296 \pm 0.053$ & $0.146 \pm 0.068$ & 0.094 & 4.75 & 0.094 & 5.00 & \text{Abstain} \\
+Morphology diversity (S2-omics-style) & $0.256 \pm 0.048$ & $0.138 \pm 0.034$ & 0.094 & 7.62 & 0.094 & 8.00 & \text{Abstain} \\
+Spatial-only ($\lambda=1$) & $0.277 \pm 0.079$ & $0.175 \pm 0.075$ & \text{Abstain} & \text{Abstain} & \text{Abstain} & \text{Abstain} & \text{Abstain} \\
+Molecular-only ($\lambda=0$) & $0.250 \pm 0.086$ & $0.148 \pm 0.091$ & \text{Abstain} & \text{Abstain} & \text{Abstain} & \text{Abstain} & \text{Abstain} \\
+\textbf{Combined adaptive (Proposed)} & $0.244 \pm 0.097$ & $0.165 \pm 0.089$ & 0.094 & 7.25 & 0.062 & 8.00 & \text{Abstain} \\
+ST-Oracle (ceiling) & $0.017 \pm 0.020$ & $0.017 \pm 0.020$ & 0.000 & 3.00 & 0.000 & 2.00 & \text{Abstain} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Empirical residual-loss distribution at $\theta = 1$ ($B_{\max}$) and $500$-resplit calibration abstention across both tracks ($\delta = 0.10$). ``HB Joint OK'' denotes the fraction of re-splits either abstaining or attaining split test risk $\le \alpha$; ``Cert.\ $R$'' is conditional on non-abstaining re-splits.}
+\label{tab:residual_loss_audit}
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lllccccccc}
+\toprule
+\textbf{Track} & \textbf{Regime ($\tau_{\mathrm{cap}}, \alpha, B_{\max}$)} & \textbf{Selector} & \textbf{$\Pr(L{>}0)$} & \textbf{Mean $L$} & \textbf{Max $L$} & \textbf{CRC Abs.} & \textbf{CRC Cert.\ $R$} & \textbf{HB Abs.} & \textbf{HB Joint OK} \\
+\midrule
+Kidney ccRCC & $\tau{=}1, \alpha{=}0.20, B_{\max}{=}8$ & ST-Oracle / FP & 0.000 / 0.000 & 0.000 / 0.000 & 0.000 / 0.000 & 0.000 / 0.000 & 0.000 / 0.000 & 1.000 / 1.000 & 1.000 / 1.000 \\
+Kidney ccRCC & $\tau{=}3, \alpha{=}0.20, B_{\max}{=}8$ & FP / Random & 0.014 / 0.057 & 0.005 / 0.015 & 0.333 / 0.400 & 0.000 / 0.000 & 0.005 / 0.014 & 1.000 / 1.000 & 1.000 / 1.000 \\
+Kidney ccRCC & $\tau{=}1, \alpha{=}0.20, B_{\max}{=}2$ & FP / Random & 0.286 / 0.286 & 0.095 / 0.113 & 0.667 / 0.667 & 0.400 / 0.656 & 0.111 / 0.166 & 1.000 / 1.000 & 1.000 / 1.000 \\
+Kidney ccRCC & $\tau{=}1, \alpha{=}0.20, B_{\max}{=}1$ & FP / Random & 0.543 / 0.471 & 0.252 / 0.204 & 0.750 / 0.667 & 0.986 / 0.938 & 0.402 / 0.300 & 1.000 / 1.000 & 1.000 / 1.000 \\
+\midrule
+Breast IDC & $\tau{=}1, \alpha{=}0.20, B_{\max}{=}8$ & ST-Oracle / FP & 0.000 / 0.042 & 0.000 / 0.014 & 0.000 / 0.500 & 0.000 / 0.000 & 0.000 / 0.015 & 0.000 / 0.388 & 1.000 / 1.000 \\
+Breast IDC & $\tau{=}3, \alpha{=}0.20, B_{\max}{=}8$ & ST-Oracle / FP & 0.021 / 0.200 & 0.006 / 0.064 & 0.333 / 0.500 & 0.000 / 0.032 & 0.006 / 0.066 & 0.224 / 0.940 & 1.000 / 0.998 \\
+Breast IDC & $\tau{=}3, \alpha{=}0.10, B_{\max}{=}8$ & FP / Random & 0.200 / 0.284 & 0.064 / 0.093 & 0.500 / 0.667 & 0.940 / 0.974 & 0.105 / 0.100 & 1.000 / 1.000 & 1.000 / 1.000 \\
+Breast IDC & $\tau{=}1, \alpha{=}0.20, B_{\max}{=}2$ & FP / Random & 0.421 / 0.432 & 0.148 / 0.162 & 0.667 / 0.667 & 0.566 / 0.746 & 0.132 / 0.116 & 1.000 / 0.994 & 1.000 / 1.000 \\
+Breast IDC & $\tau{=}1, \alpha{=}0.20, B_{\max}{=}1$ & FP / Random & 0.695 / 0.663 & 0.314 / 0.316 & 0.750 / 0.750 & 0.996 / 0.964 & 0.448 / 0.264 & 1.000 / 1.000 & 1.000 / 1.000 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Multi-seed (5-split) ablations across ensemble size ($M \in \{1, 5, 10, 20\}$) and archetype granularity ($A \in \{4, 6, 8\}$) on Track 1 (ccRCC) and Track 2 (IDC Internal) at $\alpha = 0.20$ (end-to-end selection and stopping).}
+\label{tab:ablations_multiseed}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc|cccc}
+\toprule
+& \multicolumn{4}{c|}{\textbf{Track 1: Kidney ccRCC (5 splits)}} & \multicolumn{4}{c}{\textbf{Track 2: Breast IDC Int.\ (5 splits)}} \\
+\textbf{Setting} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed $B$} & \textbf{Gene $r$} & \textbf{CRC Risk} & \textbf{CRC Cores} & \textbf{Fixed $B$} & \textbf{Gene $r$} \\
+\midrule
+Ensemble $M = 1$ & $0.073 \pm 0.024$ & $2.57 \pm 1.09$ & $3.00 \pm 1.55$ & $0.234 \pm 0.185$ & $0.104 \pm 0.078$ & $2.98 \pm 0.74$ & $3.20 \pm 0.98$ & $0.214 \pm 0.101$ \\
+Ensemble $M = 5$ & $0.090 \pm 0.067$ & $1.96 \pm 0.51$ & $2.50 \pm 0.50$ & $0.307 \pm 0.129$ & $0.106 \pm 0.108$ & $2.62 \pm 0.76$ & $3.00 \pm 1.10$ & $0.250 \pm 0.089$ \\
+Ensemble $M = 10$ (default) & $0.053 \pm 0.050$ & $2.53 \pm 1.40$ & $3.20 \pm 2.23$ & $0.341 \pm 0.120$ & $0.098 \pm 0.100$ & $2.80 \pm 0.84$ & $3.20 \pm 1.17$ & $0.246 \pm 0.067$ \\
+Ensemble $M = 20$ & $0.053 \pm 0.056$ & $2.04 \pm 0.77$ & $2.50 \pm 1.12$ & $0.322 \pm 0.131$ & $0.090 \pm 0.106$ & $2.80 \pm 0.88$ & $3.20 \pm 0.75$ & $0.242 \pm 0.081$ \\
+\midrule
+Archetypes $A = 4$ & $0.000 \pm 0.000$ & $2.93 \pm 2.00$ & $2.80 \pm 1.47$ & $0.290 \pm 0.158$ & $0.150 \pm 0.114$ & $1.60 \pm 0.38$ & $1.80 \pm 0.40$ & $0.165 \pm 0.080$ \\
+Archetypes $A = 6$ (default) & $0.053 \pm 0.050$ & $2.53 \pm 1.40$ & $3.20 \pm 2.23$ & $0.341 \pm 0.120$ & $0.098 \pm 0.100$ & $2.80 \pm 0.84$ & $3.20 \pm 1.17$ & $0.246 \pm 0.067$ \\
+Archetypes $A = 8$ & $0.070 \pm 0.037$ & $2.03 \pm 0.87$ & $2.20 \pm 0.98$ & $0.336 \pm 0.087$ & $0.109 \pm 0.074$ & $3.12 \pm 0.74$ & $3.20 \pm 0.75$ & $0.244 \pm 0.054$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
