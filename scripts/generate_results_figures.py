@@ -127,7 +127,7 @@ def build_fig2_svg() -> str:
     # Order: Adaptive Mol, Randomized Fixed B_rand, Spatial Gauge, Integer Fixed B*
     groups_b = [
         (
-            "Kidney ccRCC\n(500 re-splits, AUROC=0.724)",
+            "Kidney ccRCC\n(500 splits; fixed-k AUROC 0.56–0.62)",
             [
                 (2.26, "#0D9488"),  # Proposed Adaptive Mol (risk 0.105)
                 (2.29, "#6366F1"),  # Randomized Fixed B_rand (risk 0.124)
@@ -136,7 +136,7 @@ def build_fig2_svg() -> str:
             ],
         ),
         (
-            "Breast IDC Int.\n(500 re-splits, AUROC=0.587)",
+            "Breast IDC Int.\n(500 splits; fixed-k AUROC 0.32–0.38)",
             [
                 (2.69, "#0D9488"),  # Proposed Adaptive Mol (risk 0.123)
                 (2.45, "#6366F1"),  # Randomized Fixed B_rand (risk 0.131)
@@ -422,7 +422,7 @@ def build_fig3_svg() -> str:
 
   <!-- ================= PANEL A ================= -->
   <text x="34" y="44" class="ptitle">A. Stage 5 Quantitative Audit (Internal Tracks)</text>
-  <text x="34" y="62" font-size="10.2" fill="#64748B">H&amp;E-only explanations audited against held-out ST ground truth</text>
+  <text x="34" y="62" font-size="10.2" fill="#64748B">Exploratory Stage 5 readouts audited against held-out ST ground truth</text>
   <rect x="{pA_x0}" y="{pA_y0}" width="{pA_w}" height="{pA_h}" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
   {"".join(grid_a)}
   {"".join(rows_a)}
